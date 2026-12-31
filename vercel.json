@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/robolab/lab",
+      "destination": "/robolab/lab/index.html"
+    },
+    {
       "source": "/robolab",
       "destination": "/robolab/index.html"
     },

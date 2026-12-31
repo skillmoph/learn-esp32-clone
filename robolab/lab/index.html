@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboLab — Laboratório de Robótica Interativo | Academe Educação</title>
+<meta name="description" content="Monte, ligue os fios e rode o código em uma bancada de robótica no navegador. Arduino, ESP32 e Raspberry Pi Pico, com missões guiadas e quiz. Grátis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --roxo:#892CDD; --roxo-esc:#5a1b9e; --ink:#160232; --branco:#fff;
+  --cinza:#6b6280; --soft:#f6f2fc; --borda:#e7dff5;
+  --ok:#12b886; --erro:#e03131; --amarelo:#f5b301;
+  --bench:#e9e6e1; --bench2:#dedad3;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:'Poppins',sans-serif;color:var(--ink);background:#fbfafc;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Sora',sans-serif;line-height:1.15}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ---------- TOP BAR ---------- */
+.topbar{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;background:#fff;border-bottom:1px solid var(--borda);position:relative;z-index:40}
+.logo{display:flex;align-items:center;gap:9px;font-family:'Sora';font-weight:800;font-size:16px;letter-spacing:-.01em}
+.logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,#a855f7,#6b21a8);display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 12px rgba(137,44,221,.35)}
+.logo small{font-family:'Poppins';font-weight:600;font-size:10.5px;color:var(--roxo);background:var(--soft);border:1px solid var(--borda);border-radius:20px;padding:2px 8px}
+.tabs{display:flex;gap:2px;margin-left:8px}
+.tab{padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;color:var(--cinza)}
+.tab:hover{background:var(--soft);color:var(--ink)}
+.tab.on{background:var(--soft);color:var(--roxo)}
+.topbar .grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ok);background:#e9f9f3;border:1px solid #c6f0e2;border-radius:20px;padding:5px 12px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:block}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--roxo);color:#fff;border-radius:11px;padding:10px 18px;font-family:'Sora';font-weight:700;font-size:13.5px;box-shadow:0 6px 16px rgba(137,44,221,.24);transition:.15s}
+.btn:hover{background:var(--roxo-esc);transform:translateY(-1px)}
+.btn.ghost{background:#fff;color:var(--roxo);border:1.5px solid var(--borda);box-shadow:none}
+.btn.ghost:hover{border-color:var(--roxo);background:var(--soft)}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ---------- LAYOUT ---------- */
+.wrap{display:grid;grid-template-columns:236px 1fr 340px;gap:0;height:calc(100vh - 58px);min-height:0}
+.rail{background:#fff;border-right:1px solid var(--borda);padding:14px 12px;overflow:auto}
+.rail h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cinza);margin:6px 4px 10px;font-weight:700}
+.boardcard{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:9px;border-radius:13px;border:1.5px solid transparent;margin-bottom:6px;transition:.14s}
+.boardcard:hover{background:var(--soft)}
+.boardcard.on{border-color:var(--roxo);background:#faf6ff;box-shadow:0 6px 18px rgba(137,44,221,.10)}
+.boardcard svg{width:52px;height:34px;flex:none;border-radius:6px;background:#eef7f2}
+.boardcard b{display:block;font-family:'Sora';font-size:12.5px;font-weight:700}
+.boardcard span{font-size:10.5px;color:var(--cinza)}
+.rail .sep{height:1px;background:var(--borda);margin:14px 4px}
+.projrow{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:10px;font-size:12px;color:var(--cinza)}
+.projrow.on{background:var(--soft);color:var(--ink);font-weight:600}
+.projrow .dot{width:7px;height:7px;border-radius:50%;background:var(--roxo);opacity:.55}
+
+/* ---------- BENCH ---------- */
+.benchwrap{position:relative;min-width:0;background:
+  radial-gradient(1200px 500px at 50% -20%,#fff,transparent),
+  linear-gradient(#efece7,#e3dfd8);overflow:hidden;display:flex;flex-direction:column}
+.benchbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.07);background:rgba(255,255,255,.6);backdrop-filter:blur(6px);z-index:5}
+.benchbar .chip{font-size:11.5px;font-weight:600;color:#4b4459;background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:8px;padding:5px 10px;display:inline-flex;gap:6px;align-items:center}
+.benchbar .chip b{color:var(--roxo)}
+.benchbar .grow{flex:1}
+.stage{flex:1;position:relative;display:grid;place-items:center;padding:6px 10px 16px;min-height:0}
+.stage svg{width:100%;height:100%;max-height:100%;display:block;overflow:visible}
+.hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:11.5px;color:#5d5568;background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.07);border-radius:20px;padding:6px 14px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+
+/* svg pin interactions */
+.pin{cursor:pointer}
+.pin .pad{transition:.12s;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.pin:hover .pad{fill:#ffd43b;stroke:#b8860b}
+.pin.sel .pad{fill:#892CDD;stroke:#5a1b9e}
+.pin.wired .pad{fill:#12b886;stroke:#0b7f5e}
+.pinlabel{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;fill:#5f5670;pointer-events:none;user-select:none}
+.led-glow{transition:opacity .12s}
+.wire{fill:none;stroke-linecap:round;filter:drop-shadow(0 3px 3px rgba(0,0,0,.18))}
+
+/* ---------- MISSION PANEL ---------- */
+.side{background:#fff;border-left:1px solid var(--borda);overflow:auto;padding:16px}
+.side h2{font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
+.side .kicker{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--roxo);font-weight:700;margin-bottom:8px}
+.side p.lead{font-size:12.5px;color:var(--cinza);margin-bottom:14px}
+.steps{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
+.step{display:flex;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--borda);background:#fff;transition:.15s}
+.step .tick{width:19px;height:19px;border-radius:50%;border:1.6px solid #d6cbe8;flex:none;display:grid;place-items:center;font-size:11px;color:#fff;margin-top:1px}
+.step.done{border-color:#c6f0e2;background:#f4fdf9}
+.step.done .tick{background:var(--ok);border-color:var(--ok)}
+.step b{font-size:12.5px;font-family:'Sora';display:block}
+.step span{font-size:11px;color:var(--cinza);display:block;margin-top:2px}
+.codebox{background:#1c0b2e;border-radius:13px;padding:12px 13px;margin-bottom:10px;overflow:auto}
+.codebox pre{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.75;color:#e9dcff;white-space:pre}
+.codebox .k{color:#c084fc}.codebox .n{color:#fbbf24}.codebox .c{color:#7c6f96}
+.runrow{display:flex;gap:8px;margin-bottom:12px}
+.serial{background:#12041f;border-radius:13px;padding:11px 13px;min-height:104px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#b9f6d4;line-height:1.8}
+.serial .dim{color:#6f6284}
+.serial .err{color:#ff9d9d}
+.learn{margin-top:14px;border-top:1px solid var(--borda);padding-top:12px}
+.learn h4{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cinza);margin-bottom:8px}
+.learn li{font-size:11.5px;color:#4b4459;margin-left:15px;margin-bottom:6px}
+
+/* ---------- QUIZ ---------- */
+.quiz{max-width:780px;margin:0 auto;padding:34px 20px 60px}
+.quiz h2{font-size:26px;margin-bottom:8px}
+.quiz .sub{color:var(--cinza);font-size:14px;margin-bottom:22px}
+.q{border:1px solid var(--borda);border-radius:16px;padding:18px;margin-bottom:12px;background:#fff}
+.q p.qt{font-family:'Sora';font-weight:600;font-size:14.5px;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;padding:10px 13px;border:1.5px solid var(--borda);border-radius:11px;font-size:13px;margin-bottom:7px;transition:.12s}
+.opt:hover{border-color:var(--roxo);background:#faf6ff}
+.opt.right{border-color:var(--ok);background:#f2fdf9;font-weight:600}
+.opt.wrong{border-color:var(--erro);background:#fff5f5}
+.q .fb{font-size:12px;color:var(--cinza);margin-top:8px;display:none}
+.q.answered .fb{display:block}
+.score{font-family:'Sora';font-weight:700;font-size:15px;color:var(--roxo);margin-top:6px}
+.hidden{display:none!important}
+footer{border-top:1px solid var(--borda);padding:16px;text-align:center;font-size:11.5px;color:var(--cinza);background:#fff}
+
+@media (max-width:1080px){
+  .wrap{grid-template-columns:190px 1fr 300px}
+}
+@media (max-width:700px){
+  .topbar .pill{display:none}
+  .benchbar .chip{font-size:10px;padding:4px 7px}
+  .benchbar .btn.sm{padding:5px 9px;font-size:11px}
+}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;height:auto}
+  .rail{display:none}
+  .benchwrap{height:62vh;min-height:420px}
+  .side{border-left:none;border-top:1px solid var(--borda)}
+  .topbar .tabs{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="mark">R</div>RoboLab <small>Academe</small></div>
+  <div class="tabs">
+    <button class="tab on" data-view="bench">Bancada</button>
+    <button class="tab" data-view="quiz">Quiz</button>
+  </div>
+  <div class="grow"></div>
+  <span class="pill"><i></i>Grátis, no navegador</span>
+  <button class="btn ghost sm" id="newProj">+ Novo projeto</button>
+</div>
+
+<div class="wrap" id="benchView">
+  <aside class="rail">
+    <h3>Placas</h3>
+    <div id="boardList"></div>
+    <div class="sep"></div>
+    <h3>Projetos</h3>
+    <div id="projList"></div>
+  </aside>
+
+  <main class="benchwrap">
+    <div class="benchbar">
+      <span class="chip">Bancada · <b id="boardName">Arduino Uno R3</b></span>
+      <span class="chip">Fios <b id="wireCount">0</b>/2</span>
+      <div class="grow"></div>
+      <button class="btn ghost sm" id="clearWires">Limpar fios</button>
+      <button class="btn ghost sm" id="fsBtn">Tela cheia</button>
+    </div>
+    <div class="stage" id="stage">
+      <svg id="scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-label="Bancada de robótica 3D com placa e módulo LED"></svg>
+      <div class="hint" id="hint">Clique em um pino da placa e depois no pino do módulo para ligar o fio</div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="kicker">Missão 01</div>
+    <h2>Faça o LED piscar com um <span id="boardShort">Arduino Uno</span></h2>
+    <p class="lead">Todo mundo começa aqui: é o "olá, mundo" da eletrônica. Dois fios e três linhas de código.</p>
+
+    <div class="steps" id="steps"></div>
+
+    <div class="codebox"><pre id="codePre"></pre></div>
+    <div class="runrow">
+      <button class="btn" id="runBtn">▶ Rodar o código</button>
+      <button class="btn ghost" id="resetBtn">Resetar</button>
+    </div>
+    <div class="serial" id="serial"><span class="dim">Monitor serial — aguardando o código rodar…</span></div>
+
+    <div class="learn">
+      <h4>O que você aprende</h4>
+      <ul>
+        <li>Um pino digital é um interruptor: o código alterna entre 0 V (LOW) e 5 V (HIGH).</li>
+        <li>Corrente só circula em circuito fechado: sai do pino, passa pelo LED, volta ao GND.</li>
+        <li>O LED precisa de um resistor para limitar a corrente; este módulo já tem um na placa.</li>
+        <li><span class="mono">delay(500)</span> pausa o programa por meio segundo.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<section class="quiz hidden" id="quizView">
+  <h2>Teste rápido: você entendeu a bancada?</h2>
+  <p class="sub">Três perguntas, resposta na hora. Só conta o acerto de primeira.</p>
+  <div id="quizList"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<footer>RoboLab — uma ferramenta <b>Academe Educação</b> para letramento em tecnologia. Grátis, sem instalar nada.</footer>
+
+<script>
+/* ============================================================
+   RoboLab — simulador de bancada
+   Recriação própria: placas, fiação pino a pino, execução de
+   código e missão guiada, no navegador.
+   ============================================================ */
+const BOARDS = {
+  uno: {
+    id:'uno', name:'Arduino Uno R3', short:'Arduino Uno', pcb:'#0f7a5f', pcbEdge:'#0a5c47',
+    usb:'#c9ccd1', chip:'#1b1b1f', pins:[
+      {id:'D13', label:'D13', x:200, y:214, kind:'sig', role:'sig'},
+      {id:'D12', label:'D12', x:244, y:214, kind:'sig'},
+      {id:'D11', label:'D11', x:288, y:214, kind:'sig'},
+      {id:'D10', label:'D10', x:332, y:214, kind:'sig'},
+      {id:'GND1', label:'GND', x:430, y:448, kind:'gnd', role:'gnd'},
+      {id:'5V', label:'5V', x:474, y:448, kind:'pwr'},
+      {id:'3V3', label:'3V3', x:518, y:448, kind:'pwr'}
+    ]
+  },
+  esp32: {
+    id:'esp32', name:'ESP32 DevKit V1', short:'ESP32', pcb:'#1c1c22', pcbEdge:'#111114',
+    usb:'#b9bec6', chip:'#2b2b33', pins:[
+      {id:'GPIO13', label:'GPIO13', x:200, y:214, kind:'sig', role:'sig'},
+      {id:'GPIO12', label:'GPIO12', x:266, y:214, kind:'sig'},
+      {id:'GPIO14', label:'GPIO14', x:332, y:214, kind:'sig'},
+      {id:'GPIO27', label:'GPIO27', x:398, y:214, kind:'sig'},
+      {id:'GND1', label:'GND', x:430, y:448, kind:'gnd', role:'gnd'},
+      {id:'3V3', label:'3V3', x:474, y:448, kind:'pwr'}
+    ]
+  },
+  pico: {
+    id:'pico', name:'Raspberry Pi Pico', short:'Raspberry Pi Pico', pcb:'#7b1d4a', pcbEdge:'#5d1538',
+    usb:'#c9ccd1', chip:'#141418', pins:[
+      {id:'GP13', label:'GP13', x:200, y:214, kind:'sig', role:'sig'},
+      {id:'GP12', label:'GP12', x:244, y:214, kind:'sig'},
+      {id:'GP11', label:'GP11', x:288, y:214, kind:'sig'},
+      {id:'GP10', label:'GP10', x:332, y:214, kind:'sig'},
+      {id:'GND1', label:'GND', x:430, y:448, kind:'gnd', role:'gnd'},
+      {id:'3V3', label:'3V3', x:474, y:448, kind:'pwr'}
+    ]
+  }
+};
+
+const CODE = {
+  uno: '// pisca o LED do pino 13\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}',
+  esp32: '// pisca o LED do GPIO 13\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}',
+  pico: '// pisca o LED do GP13 (MicroPython)\nfrom machine import Pin\nfrom time import sleep\n\nled = Pin(13, Pin.OUT)\nwhile True:\n    led.value(1)\n    sleep(0.5)\n    led.value(0)\n    sleep(0.5)'
+};
+
+/* ---------- geometry of the bench (SVG user units) ---------- */
+const BENCH = {topY:186, botY:474, topL:150, topR:570, botL:126, botR:594};
+const MOD = {x:706, y:252, w:176, h:164};
+const MOD_PINS = [
+  {id:'S', label:'S', x:698, y:300, kind:'sig', role:'sig'},
+  {id:'G', label:'G', x:698, y:356, kind:'gnd', role:'gnd'}
+];
+const ROW_TOP = 214, ROW_BOT = 448;
+
+let state = {
+  board:'uno', wires:[], sel:null, running:false, timer:null,
+  projName:'Projeto 1', quizDone:0, quizRight:0
+};
+
+/* ---------- SVG helpers ---------- */
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={})=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+
+function benchDefs(svg){
+  const defs=el('defs');
+  defs.innerHTML=`
+    <linearGradient id="benchGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f1ec"/><stop offset="1" stop-color="#d9d4cb"/>
+    </linearGradient>
+    <linearGradient id="pcbShine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/><stop offset="1" stop-color="#000000" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="pcbSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a5c47"/><stop offset="1" stop-color="#063a2d"/>
+    </linearGradient>
+    <radialGradient id="ledOn"><stop offset="0" stop-color="#ff7b7b" stop-opacity=".95"/><stop offset=".45" stop-color="#ff4d4d" stop-opacity=".45"/><stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ledOff"><stop offset="0" stop-color="#ffb3b3" stop-opacity=".35"/><stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".28"/></filter>
+    <filter id="boardShadow" x="-40%" y="-40%" width="180%" height="200%"><feDropShadow dx="6" dy="26" stdDeviation="20" flood-color="#000" flood-opacity=".24"/></filter>
+    <pattern id="grid" width="52" height="52" patternUnits="userSpaceOnUse">
+      <path d="M52 0H0V52" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2"/>
+    </pattern>`;
+  svg.appendChild(defs);
+}
+
+function drawBench(svg){
+  const g=el('g');
+  g.appendChild(el('rect',{x:-60,y:-60,width:1120,height:740,fill:'url(#benchGrad)'}));
+  g.appendChild(el('rect',{x:26,y:56,width:948,height:520,rx:22,fill:'url(#grid)',opacity:.9}));
+  // spool of wire
+  const spool=el('g',{transform:'translate(84,104)'});
+  spool.appendChild(el('ellipse',{cx:2,cy:40,rx:54,ry:22,fill:'#000',opacity:.10}));
+  spool.appendChild(el('rect',{x:-52,y:-24,width:104,height:58,rx:12,fill:'#e9e5de',stroke:'#d3cdc3'}));
+  for(let i=-38;i<=38;i+=19) spool.appendChild(el('line',{x1:i,y1:-22,x2:i,y2:32,stroke:'#d7d1c7','stroke-width':2}));
+  spool.appendChild(el('ellipse',{cx:0,cy:-24,rx:52,ry:19,fill:'#f6f3ee',stroke:'#d3cdc3'}));
+  spool.appendChild(el('ellipse',{cx:0,cy:-24,rx:20,ry:7,fill:'#cdc7bd'}));
+  g.appendChild(spool);
+  // parts tray, bottom-left
+  const tray=el('g',{transform:'translate(64,540)'});
+  tray.appendChild(el('ellipse',{cx:0,cy:26,rx:88,ry:20,fill:'#000',opacity:.08}));
+  tray.appendChild(el('rect',{x:-86,y:-16,width:172,height:46,rx:10,fill:'#efece6',stroke:'#d8d2c8'}));
+  ['#f0c419','#e03131','#2f9e44','#1c7ed6'].forEach((c,i)=>{
+    tray.appendChild(el('rect',{x:-72+i*30,y:-6,width:22,height:9,rx:4,fill:c}));
+  });
+  g.appendChild(tray);
+  svg.appendChild(g);
+}
+
+function pcbPath(){
+  const {topY,botY,topL,topR,botL,botR}=BENCH;
+  return `M${topL} ${topY} L${topR} ${topY} L${botR} ${botY} L${botL} ${botY} Z`;
+}
+
+function drawBoard(svg){
+  const b=BOARDS[state.board];
+  const {topY,botY,topL,topR,botL,botR}=BENCH;
+  const g=el('g',{id:'boardG',filter:'url(#boardShadow)'});
+  // thickness (side face)
+  g.appendChild(el('path',{d:`M${botL} ${botY} L${botR} ${botY} L${botR-2} ${botY+13} L${botL+2} ${botY+13} Z`,fill:'url(#pcbSide)'}));
+  // PCB
+  g.appendChild(el('path',{d:pcbPath(),fill:b.pcb,stroke:b.pcbEdge,'stroke-width':2.5}));
+  g.appendChild(el('path',{d:pcbPath(),fill:'url(#pcbShine)'}));
+  // silkscreen border
+  g.appendChild(el('path',{d:`M${topL+18} ${topY+18} L${topR-18} ${topY+18} L${botR-22} ${botY-18} L${botL+22} ${botY-18} Z`,fill:'none',stroke:'#dff7ee','stroke-opacity':.35,'stroke-width':1.4}));
+  // mounting holes
+  [[topL+26,topY+34],[topR-26,topY+34],[botL+40,botY-30],[botR-40,botY-30]].forEach(([cx,cy])=>{
+    g.appendChild(el('circle',{cx,cy,r:8,fill:'#07352a',stroke:'#e7f6f0','stroke-width':2,opacity:.95}));
+  });
+  // top header strip (digital)
+  g.appendChild(el('rect',{x:186,y:ROW_TOP-13,width:376,height:26,rx:3,fill:'#131317'}));
+  for(let i=0;i<10;i++){
+    const px=200+i*44;
+    g.appendChild(el('rect',{x:px-5,y:ROW_TOP-9,width:10,height:18,rx:2,fill:'#2b2b32'}));
+    g.appendChild(el('rect',{x:px-3,y:ROW_TOP-6,width:6,height:12,rx:1,fill:'#f0c419',opacity:.8}));
+  }
+  // bottom header strip (power)
+  g.appendChild(el('rect',{x:414,y:ROW_BOT-13,width:140,height:26,rx:3,fill:'#131317'}));
+  for(let i=0;i<3;i++){
+    const px=430+i*44;
+    g.appendChild(el('rect',{x:px-5,y:ROW_BOT-9,width:10,height:18,rx:2,fill:'#2b2b32'}));
+    g.appendChild(el('rect',{x:px-3,y:ROW_BOT-6,width:6,height:12,rx:1,fill:'#f0c419',opacity:.8}));
+  }
+  // USB connector on the left edge
+  g.appendChild(el('rect',{x:botL+4,y:topY+70,width:58,height:58,rx:6,fill:b.usb,stroke:'#a7acb4','stroke-width':2}));
+  g.appendChild(el('rect',{x:botL+10,y:topY+78,width:46,height:42,rx:3,fill:'#8f959d'}));
+  // barrel jack
+  g.appendChild(el('circle',{cx:topL+56,cy:topY+186,r:22,fill:'#22222a'}));
+  g.appendChild(el('circle',{cx:topL+56,cy:topY+186,r:9,fill:'#8b8f96'}));
+  // main MCU
+  g.appendChild(el('rect',{x:300,y:300,width:96,height:62,rx:4,fill:b.chip}));
+  for(let i=0;i<7;i++){
+    g.appendChild(el('rect',{x:306+i*13,y:293,width:6,height:8,fill:'#c8ccd2'}));
+    g.appendChild(el('rect',{x:306+i*13,y:361,width:6,height:8,fill:'#c8ccd2'}));
+  }
+  g.appendChild(el('circle',{cx:308,cy:308,r:3,fill:'#4a4a54'}));
+  // crystal, caps, reset
+  g.appendChild(el('rect',{x:262,y:318,width:28,height:14,rx:7,fill:'#c2c7ce'}));
+  g.appendChild(el('circle',{cx:430,cy:330,r:11,fill:'#3a3a44'}));
+  g.appendChild(el('circle',{cx:462,cy:330,r:11,fill:'#3a3a44'}));
+  g.appendChild(el('rect',{x:250,y:262,width:34,height:20,rx:3,fill:'#d9dde2'}));
+  // silkscreen
+  const t1=el('text',{x:topL+46,y:botY-46,fill:'#eafff7','font-family':'Sora,sans-serif','font-weight':'800','font-size':'23','letter-spacing':'1.2',opacity:.95});
+  t1.textContent = state.board==='uno'?'ARDUINO UNO':state.board==='esp32'?'ESP32 DEVKIT':'PICO';
+  g.appendChild(t1);
+  const t2=el('text',{x:topL+48,y:botY-30,fill:'#c9f4e6','font-family':'Poppins,sans-serif','font-size':'9.5','letter-spacing':'2.6',opacity:.72});
+  t2.textContent='ACADEME · ROBOLAB';
+  g.appendChild(t2);
+  // on-board L LED
+  g.appendChild(el('circle',{cx:398,cy:262,r:20,fill:'url(#ledOff)',id:'boardLedGlow',class:'led-glow',opacity:0}));
+  g.appendChild(el('circle',{cx:398,cy:262,r:5.5,fill:'#ffd43b',opacity:.3,id:'boardLedDot'}));
+  svg.appendChild(g);
+  drawPins(svg);
+}
+
+function pinDot(parent,px,py,id,role,labelBelow){
+  const g=el('g',{class:'pin','data-pin':id,'data-role':role||''});
+  g.appendChild(el('circle',{cx:px,cy:py,r:13,fill:'transparent'}));
+  g.appendChild(el('circle',{cx:px,cy:py,r:7.5,class:'pad',fill:'#f7cf3a',stroke:'#9a7407','stroke-width':1.6}));
+  const mod = px < 740 && py > 240 && py < 420;
+  const t=el('text',{x: mod ? px+20 : px, y: mod ? py+4 : (labelBelow?py+22:py-14),'text-anchor': mod?'start':'middle',class:'pinlabel',style:'fill:'+(mod?'#e6ddf5':'#eafff7')+';font-weight:700;font-size:'+(mod?12:10.5)+'px'});
+  t.textContent=id;
+  g.appendChild(t);
+  parent.appendChild(g);
+  return g;
+}
+
+function drawPins(svg){
+  const b=BOARDS[state.board];
+  const gp=el('g',{id:'pinsG'});
+  b.pins.forEach(p=>pinDot(gp,p.x,p.y,p.id,p.role,p.y>300));
+  svg.appendChild(gp);
+  // LED module
+  const m=el('g',{id:'modG',filter:'url(#soft)'});
+  m.appendChild(el('rect',{x:MOD.x,y:MOD.y+MOD.h,width:MOD.w,height:10,rx:5,fill:'#0b0b0e'}));
+  m.appendChild(el('rect',{x:MOD.x,y:MOD.y,width:MOD.w,height:MOD.h,rx:12,fill:'#191920',stroke:'#2f2f39','stroke-width':2}));
+  m.appendChild(el('rect',{x:MOD.x+9,y:MOD.y+9,width:MOD.w-18,height:MOD.h-18,rx:8,fill:'none',stroke:'#33333d','stroke-width':1.2}));
+  m.appendChild(el('circle',{cx:MOD.x+112,cy:MOD.y+72,r:52,fill:'url(#ledOn)',opacity:0,id:'ledGlow'}));
+  m.appendChild(el('circle',{cx:MOD.x+112,cy:MOD.y+72,r:20,fill:'#3d0c0c',id:'ledBody',stroke:'#250707','stroke-width':2.5}));
+  m.appendChild(el('circle',{cx:MOD.x+106,cy:MOD.y+66,r:6,fill:'#ffffff',opacity:.18}));
+  m.appendChild(el('circle',{cx:MOD.x+112,cy:MOD.y+72,r:11,fill:'#ff5c5c',opacity:.25,id:'ledCore'}));
+  m.appendChild(el('rect',{x:MOD.x+30,y:MOD.y+118,width:34,height:14,rx:2,fill:'#2b2b33'}));
+  const mt=el('text',{x:MOD.x+112,y:MOD.y+146,'text-anchor':'middle',fill:'#8e8e9c','font-family':'Poppins,sans-serif','font-size':'9.5','letter-spacing':'2.2'});
+  mt.textContent='MÓDULO LED';
+  m.appendChild(mt);
+  svg.appendChild(m);
+  const legs=el('g');
+  [300,356].forEach(py=>{ legs.appendChild(el('rect',{x:MOD.x-14,y:py-4,width:16,height:8,rx:2,fill:'#9aa0a8'})); });
+  svg.appendChild(legs);
+  const mp=el('g',{id:'modPinsG'});
+  MOD_PINS.forEach(p=>pinDot(mp,p.x,p.y,p.id,p.role,false));
+  svg.appendChild(mp);
+  svg.appendChild(el('g',{id:'wiresG'}));
+}
+
+/* ---------- wiring ---------- */
+function pinPos(id){
+  const b=BOARDS[state.board];
+  const bp=b.pins.find(p=>p.id===id);
+  if(bp) return {x:bp.x,y:bp.y};
+  const mp=MOD_PINS.find(p=>p.id===id);
+  if(mp) return {x:mp.x,y:mp.y};
+  return null;
+}
+function isModulePin(id){return MOD_PINS.some(p=>p.id===id);}
+
+const WIRE_COLORS={sig:'#e03131',gnd:'#2f9e44'};
+
+function drawWires(){
+  const g=document.getElementById('wiresG');
+  g.innerHTML='';
+  state.wires.forEach(w=>{
+    const a=pinPos(w.a), b=pinPos(w.b);
+    if(!a||!b) return;
+    const dx=Math.abs(b.x-a.x)*0.5;
+    const d=`M${a.x} ${a.y} C${a.x+dx} ${a.y-70}, ${b.x-dx} ${b.y+70}, ${b.x} ${b.y}`;
+    g.appendChild(el('path',{d,class:'wire',stroke:WIRE_COLORS[w.role]||'#495057','stroke-width':7}));
+    g.appendChild(el('path',{d,class:'wire',stroke:'#ffffff',opacity:.28,'stroke-width':2.2}));
+  });
+  // pin states
+  document.querySelectorAll('.pin').forEach(p=>{
+    const id=p.getAttribute('data-pin');
+    p.classList.toggle('wired', state.wires.some(w=>w.a===id||w.b===id));
+    p.classList.toggle('sel', state.sel===id);
+  });
+  document.getElementById('wireCount').textContent=state.wires.length;
+}
+
+function onPin(id){
+  const role = (BOARDS[state.board].pins.find(p=>p.id===id)||MOD_PINS.find(p=>p.id===id)).role;
+  if(!state.sel){ state.sel=id; drawWires(); setHint('Pino '+id+' selecionado. Agora clique no pino do outro lado do fio.'); return; }
+  if(state.sel===id){ state.sel=null; drawWires(); setHint('Seleção cancelada.'); return; }
+  const a=state.sel, b=id;
+  // must connect board <-> module
+  if(isModulePin(a)===isModulePin(b)){ state.sel=null; drawWires(); setHint('Um fio liga a placa a um pino do módulo — escolha um pino de cada lado.'); return; }
+  const boardPin = isModulePin(a)?b:a;
+  const modPin = isModulePin(a)?a:b;
+  const bp=BOARDS[state.board].pins.find(p=>p.id===boardPin);
+  const mp=MOD_PINS.find(p=>p.id===modPin);
+  if(bp.role!==mp.role){
+    state.sel=null; drawWires();
+    setHint('Esse par não fecha: ligue um pino de sinal ao S do módulo e o GND ao G.');
+    flashSerial('Ligação recusada: sinal vai em S, GND vai em G.','err');
+    return;
+  }
+  state.wires=state.wires.filter(w=>w.a!==boardPin&&w.b!==boardPin&&w.a!==modPin&&w.b!==modPin);
+  state.wires.push({a:boardPin,b:modPin,role:bp.role});
+  state.sel=null;
+  drawWires();
+  setHint(bp.role==='sig'?'Sinal ligado: '+boardPin+' → S. Falta o caminho de volta pelo GND.':'GND ligado: caminho de volta fechado.');
+  checkSteps();
+}
+
+function setHint(t){document.getElementById('hint').textContent=t;}
+
+/* ---------- mission steps ---------- */
+function stepsData(){
+  const b=BOARDS[state.board];
+  const sig=b.pins.find(p=>p.role==='sig');
+  return [
+    {t:'Ponha a placa na bancada', d:'A '+b.name+' já está no lugar. Gire e aproxime para ver os pinos.', done:true},
+    {t:b.name+' '+sig.id+' → módulo S', d:'O pino de sinal é o que o código liga e desliga.', done:state.wires.some(w=>w.role==='sig')},
+    {t:b.name+' GND → módulo G', d:'A corrente precisa de um caminho de volta: sem retorno, não acende.', done:state.wires.some(w=>w.role==='gnd')},
+    {t:'Rode o código', d:'Três linhas alternam o pino entre HIGH e LOW a cada meio segundo.', done:!!state.ran}
+  ];
+}
+function renderSteps(){
+  const box=document.getElementById('steps');
+  box.innerHTML='';
+  stepsData().forEach(s=>{
+    const d=document.createElement('div');
+    d.className='step'+(s.done?' done':'');
+    d.innerHTML=`<div class="tick">${s.done?'✓':''}</div><div><b>${s.t}</b><span>${s.d}</span></div>`;
+    box.appendChild(d);
+  });
+}
+function checkSteps(){renderSteps();}
+
+/* ---------- code + run ---------- */
+function renderCode(){
+  const src=CODE[state.board];
+  const html=src
+    .replace(/\/\/[^\n]*/g,m=>`<span class="c">${m}</span>`)
+    .replace(/\b(void|pinMode|digitalWrite|delay|OUTPUT|HIGH|LOW|while|from|import|sleep|True)\b/g,'<span class="k">$1</span>')
+    .replace(/\b(\d+)\b/g,'<span class="n">$1</span>');
+  document.getElementById('codePre').innerHTML=html;
+}
+function flashSerial(msg,cls){
+  const s=document.getElementById('serial');
+  const line=document.createElement('div');
+  if(cls) line.className=cls;
+  line.textContent=msg;
+  if(s.querySelector('.dim')) s.innerHTML='';
+  s.appendChild(line);
+  s.scrollTop=s.scrollHeight;
+}
+function serialClear(){document.getElementById('serial').innerHTML='';}
+
+function runCode(){
+  const hasSig=state.wires.some(w=>w.role==='sig');
+  const hasGnd=state.wires.some(w=>w.role==='gnd');
+  serialClear();
+  if(!hasSig||!hasGnd){
+    flashSerial('Erro: circuito aberto.','err');
+    if(!hasSig) flashSerial('Falta o fio de sinal (pino digital → S).','err');
+    if(!hasGnd) flashSerial('Falta o fio de GND (GND → G).','err');
+    flashSerial('Nada acende até o caminho fechar.','dim');
+    setHint('Circuito aberto: complete os dois fios para rodar.');
+    return;
+  }
+  state.ran=true;
+  checkSteps();
+  flashSerial('Compilando…');
+  flashSerial('Upload concluído em '+BOARDS[state.board].name+'.');
+  flashSerial('--- monitor serial aberto ---','dim');
+  let n=0;
+  clearInterval(state.timer);
+  const led=document.getElementById('ledGlow');
+  const body=document.getElementById('ledBody');
+  const core=document.getElementById('ledCore');
+  const bGlow=document.getElementById('boardLedGlow');
+  const bDot=document.getElementById('boardLedDot');
+  const tick=()=>{
+    const on = n%2===0;
+    led.setAttribute('opacity', on?.95:0);
+    body.setAttribute('fill', on?'#ff3b3b':'#4a0d0d');
+    core.setAttribute('opacity', on?.95:.22);
+    bGlow.setAttribute('opacity', on?.9:0);
+    bDot.setAttribute('opacity', on?1:.25);
+    flashSerial(`digitalWrite(13, ${on?'HIGH':'LOW'});  →  LED ${on?'ACESO':'apagado'}`);
+    n++;
+    if(n>9){ clearInterval(state.timer); flashSerial('… o loop recomeça, para sempre.','dim'); }
+  };
+  tick();
+  state.timer=setInterval(tick,500);
+  setHint('Rodando: o pino 13 alterna 5 V e 0 V a cada 500 ms.');
+}
+
+/* ---------- boards / projects ---------- */
+function renderBoards(){
+  const box=document.getElementById('boardList');
+  box.innerHTML='';
+  Object.values(BOARDS).forEach(b=>{
+    const btn=document.createElement('button');
+    btn.className='boardcard'+(state.board===b.id?' on':'');
+    btn.innerHTML=`<svg viewBox="0 0 60 38"><rect x="2" y="4" width="56" height="30" rx="3" fill="${b.pcb}"/><rect x="8" y="9" width="44" height="7" rx="1.5" fill="#141418"/><rect x="8" y="24" width="18" height="6" rx="1.5" fill="${b.chip}"/><rect x="30" y="23" width="14" height="8" rx="2" fill="#c9ccd1"/></svg><div><b>${b.name}</b><span>${b.pins.length} pinos na bancada</span></div>`;
+    btn.onclick=()=>{ state.board=b.id; state.wires=[]; state.sel=null; state.ran=false; clearInterval(state.timer); renderAll(); };
+    box.appendChild(btn);
+  });
+}
+function renderProjects(){
+  const box=document.getElementById('projList');
+  box.innerHTML='';
+  const names=['Projeto 1','Pisca-pisca','Sensor de distância','Carrinho 4WD'];
+  names.forEach((n,i)=>{
+    const d=document.createElement('div');
+    d.className='projrow'+(i===0?' on':'');
+    d.innerHTML=`<span class="dot"></span>${n}`;
+    box.appendChild(d);
+  });
+}
+
+/* ---------- quiz ---------- */
+const QUIZ=[
+  {q:'O que o pino digital faz quando o código escreve HIGH?',o:['Coloca 5 V no pino','Coloca 0 V no pino','Desliga a placa'],a:0,f:'HIGH = 5 V (no Uno). É o que acende o LED.'},
+  {q:'Por que o LED apaga se o fio de GND é desconectado?',o:['Porque o LED queima','Porque o circuito deixa de ser fechado','Porque o código para de rodar'],a:1,f:'Corrente só circula em caminho fechado: do pino, pelo LED, de volta ao GND.'},
+  {q:'Para que serve o delay(500) no fim do loop?',o:['Apagar o LED para sempre','Guardar 500 bytes de memória','Pausar meio segundo antes de repetir'],a:2,f:'delay(500) = 500 milissegundos, meio segundo.'}
+];
+function renderQuiz(){
+  const box=document.getElementById('quizList');
+  box.innerHTML='';
+  QUIZ.forEach((item,qi)=>{
+    const q=document.createElement('div');
+    q.className='q'; q.dataset.qi=qi;
+    const opts=item.o.map((o,oi)=>`<button class="opt" data-oi="${oi}" type="button">${o}</button>`).join('');
+    q.innerHTML=`<p class="qt">${qi+1}. ${item.q}</p>${opts}<div class="fb"></div>`;
+    q.querySelectorAll('.opt').forEach(b=>{
+      b.onclick=()=>{
+        if(q.classList.contains('answered')) return;
+        const oi=+b.dataset.oi;
+        q.classList.add('answered');
+        q.querySelectorAll('.opt').forEach(x=>{ if(+x.dataset.oi===item.a) x.classList.add('right'); });
+        if(oi!==item.a) b.classList.add('wrong');
+        q.querySelector('.fb').textContent=item.f;
+        state.quizDone++; if(oi===item.a) state.quizRight++;
+        document.getElementById('score').textContent=`${state.quizRight} de ${QUIZ.length} de primeira${state.quizDone===QUIZ.length?(state.quizRight===QUIZ.length?' — mandou bem.':'. Releia a bancada e tente de novo.'):''}`;
+      };
+    });
+    box.appendChild(q);
+  });
+}
+
+/* ---------- views ---------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    const v=t.dataset.view;
+    document.getElementById('benchView').classList.toggle('hidden',v!=='bench');
+    document.getElementById('quizView').classList.toggle('hidden',v!=='quiz');
+  };
+});
+document.getElementById('runBtn').onclick=runCode;
+document.getElementById('resetBtn').onclick=()=>{
+  clearInterval(state.timer); state.ran=false; serialClear();
+  document.getElementById('serial').innerHTML='<span class="dim">Monitor serial — aguardando o código rodar…</span>';
+  ['ledGlow','boardLedGlow'].forEach(id=>document.getElementById(id).setAttribute('opacity',0));
+  document.getElementById('ledBody').setAttribute('fill','#4a0d0d');
+  document.getElementById('ledCore').setAttribute('opacity',.22);
+  renderSteps(); setHint('Pronto para rodar de novo.');
+};
+document.getElementById('clearWires').onclick=()=>{
+  state.wires=[]; state.sel=null; state.ran=false; clearInterval(state.timer);
+  drawWires(); renderSteps(); setHint('Bancada limpa. Ligue os dois fios.');
+};
+document.getElementById('newProj').onclick=()=>{
+  state.wires=[]; state.sel=null; state.ran=false; clearInterval(state.timer);
+  state.projName='Projeto '+(Math.floor(Math.random()*90)+2);
+  drawWires(); renderSteps(); serialClear();
+  document.getElementById('serial').innerHTML='<span class="dim">Projeto novo criado — a bancada está livre.</span>';
+  setHint('Projeto novo: a bancada está livre para montar.');
+};
+document.getElementById('fsBtn').onclick=()=>{
+  const w=document.querySelector('.benchwrap');
+  if(!document.fullscreenElement){ (w.requestFullscreen||w.webkitRequestFullscreen||(()=>{})).call(w); }
+  else document.exitFullscreen();
+};
+
+/* ---------- boot ---------- */
+function renderAll(){
+  document.getElementById('boardName').textContent=BOARDS[state.board].name;
+  document.getElementById('boardShort').textContent=BOARDS[state.board].short;
+  const svg=document.getElementById('scene');
+  svg.innerHTML='';
+  benchDefs(svg); drawBench(svg); drawBoard(svg);
+  drawWires(); renderSteps(); renderCode(); renderBoards();
+  document.querySelectorAll('.pin').forEach(p=>{ p.onclick=()=>onPin(p.getAttribute('data-pin')); });
+}
+renderProjects(); renderQuiz(); renderAll();
+if(location.hash.indexOf('quiz')>=0){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelector('.tab[data-view="quiz"]').classList.add('on');
+  document.getElementById('benchView').classList.add('hidden');
+  document.getElementById('quizView').classList.remove('hidden');
+}
+if(location.hash.indexOf('demo')>=0){
+  const sig=BOARDS[state.board].pins.find(p=>p.role==='sig');
+  state.wires=[{a:sig.id,b:'S',role:'sig'},{a:'GND1',b:'G',role:'gnd'}];
+  drawWires(); renderSteps();
+  setTimeout(runCode,200);
+  if(location.hash.indexOf('lit')>=0){ setTimeout(()=>{ clearInterval(state.timer);
+      document.getElementById('ledGlow').setAttribute('opacity',.95);
+      document.getElementById('ledBody').setAttribute('fill','#ff3b3b');
+      document.getElementById('ledCore').setAttribute('opacity',.95);
+      document.getElementById('boardLedGlow').setAttribute('opacity',.9);
+      document.getElementById('boardLedDot').setAttribute('opacity',1);
+      flashSerial('digitalWrite(13, HIGH);  →  LED ACESO');
+    },700); }
+}
+</script>
+</body>
+</html>
