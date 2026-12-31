@@ -1,7 +1,7 @@
 // sim.js — runtime API and simulation loop
 import { S, THREE, emit } from './scene.js';
 
-export const SIM = { running:false, gravity:9.81, lv:0, rv:0, rig:null, startTime:0, telemetry:{} };
+export const SIM = { running:false, gravity:9.81, friction:0.75, lv:0, rv:0, rig:null, startTime:0, telemetry:{} };
 
 let audioCtx = null;
 let track = null; // {canvas, size, y}
@@ -76,6 +76,11 @@ function readDigital(pin){
   if(!o) return 0;
   const k = o.userData.robo.kind;
   if(k==='ir') return irRead(o)?1:0;
+  if(k==='irarray'){
+    const ps = o.userData.robo.params||{};
+    const off = (+pin===+ps.sig) ? -0.95 : (+pin===+ps.sig3) ? 0.95 : 0;
+    return irRead(o, off)?1:0;
+  }
   if(k==='botao') return o.userData.robo.params.pressed?1:0;
   if(k==='ldr') return readAnalog(pin)>512?1:0;
   return 0;
@@ -88,6 +93,11 @@ function readAnalog(pin){
   if(k==='dht11') return 26;
   if(k==='gas') return 40;
   if(k==='ir') return irRead(o)?900:80;
+  if(k==='irarray'){
+    const ps = o.userData.robo.params||{};
+    const off = (+pin===+ps.sig) ? -0.95 : (+pin===+ps.sig3) ? 0.95 : 0;
+    return irRead(o, off)?900:80;
+  }
   return 0;
 }
 const ray = new THREE.Raycaster();
@@ -103,9 +113,13 @@ function readUltrasonic(pin){
   return Math.round(d);
 }
 function isInside(root, obj){ let p=obj; while(p){ if(p===root) return true; p=p.parent; } return false; }
-function irRead(o){
+function irRead(o, lateral=0){
   if(!track) return false;
   const wp = new THREE.Vector3(); o.getWorldPosition(wp);
+  if(lateral){
+    const right = new THREE.Vector3(1,0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+    wp.addScaledVector(right, lateral);
+  }
   const half = track.size/2;
   const u = (wp.x+half)/track.size, v = (wp.z+half)/track.size;
   if(u<0||u>1||v<0||v>1) return false;
@@ -170,8 +184,9 @@ export function simFrame(dt){
   if(!SIM.running || !SIM.rig) return;
   const g = Math.max(SIM.gravity, 0);
   const scale = g===0 ? .35 : Math.min(g/9.81, 1.4); // gravity affects traction
-  const v = (SIM.lv + SIM.rv)/2 / 255 * 14 * scale;
-  const w = (SIM.rv - SIM.lv) / 255 * 2.2 * scale;
+  const grip = SIM.friction ?? 0.75;
+  const v = (SIM.lv + SIM.rv)/2 / 255 * 14 * scale * (0.55 + grip*0.6);
+  const w = (SIM.rv - SIM.lv) / 255 * 2.2 * scale * (0.6 + grip*0.5);
   SIM.rig.rotation.y += w*dt;
   const dir = new THREE.Vector3(0,0,1).applyQuaternion(SIM.rig.quaternion);
   SIM.rig.position.addScaledVector(dir, v*dt);

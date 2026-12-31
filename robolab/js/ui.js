@@ -11,6 +11,8 @@ export function currentSection(){ return section; }
 
 const SHAPES = ['Cubo','Esfera','Cilindro','Cone','Caixa','Plano','Toro','Cápsula','Tetraedro','Octaedro','Prisma Tri','Prisma Hex','Pirâmide'];
 const PINFIELDS = {bomotor:[['pin','Pino PWM'],['side','Lado (L/R)']], dcmotor:[['pin','Pino PWM'],['side','Lado (L/R)']],
+  irarray:[['sig','Pino OUT L'],['sig2','Pino OUT C'],['sig3','Pino OUT R']],
+  l298n:[['in1','IN1'],['in2','IN2'],['in3','IN3'],['in4','IN4']],
   servo:[['sig','Pino sinal']], servo360:[['pin','Pino PWM'],['side','Lado (L/R)']], led:[['pin','Pino']],
   buzzer:[['pin','Pino']], botao:[['sig','Pino']], ir:[['sig','Pino']], ultrasonic:[['trig','Pino TRIG'],['echo','Pino ECHO']],
   ldr:[['sig','Pino']], gas:[['sig','Pino']], color:[['sig','Pino']], dht11:[['sig','Pino']]};
@@ -74,7 +76,7 @@ function renderElec(body){
 }
 function defaultPins(id){
   return {bomotor:{pin:3,side:'L'},dcmotor:{pin:3,side:'L'},servo:{sig:9},servo360:{pin:3,side:'R'},
-    led:{pin:13},buzzer:{pin:8},botao:{sig:2},ir:{sig:7},ultrasonic:{trig:12,echo:11},
+    led:{pin:13},buzzer:{pin:8},botao:{sig:2},ir:{sig:7},irarray:{sig:7,sig2:8,sig3:9},ultrasonic:{trig:12,echo:11},
     ldr:{sig:0},gas:{sig:1},color:{sig:4},dht11:{sig:4}}[id]||{};
 }
 

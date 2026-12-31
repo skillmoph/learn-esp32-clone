@@ -126,15 +126,117 @@ BUILDERS.wheel = ()=>{
   return g;
 };
 
+
+// ---------- peças do estúdio (Constructa-style) ----------
+BUILDERS.nano = ()=>{
+  const g=new THREE.Group();
+  const board=box(1.7,.16,2.5,0x1c6fb8); board.position.y=.1; g.add(board);
+  const chip=box(.6,.14,.7,0x22222a); chip.position.set(0,.22,.1); g.add(chip);
+  const usb=box(.7,.3,.45,0xbfc3c9); usb.position.set(0,.28,-1.3); g.add(usb);
+  for(const sx of [-1,1]){ const row=new THREE.Group();
+    for(let i=0;i<12;i++){ const pin=box(.08,.22,.08,0xd8b45a); pin.position.set(0,.22,-1+i*.19); row.add(pin); }
+    row.position.x=sx*.72; g.add(row);
+  }
+  return g;
+};
+BUILDERS.l298n = ()=>{
+  const g=new THREE.Group();
+  const pcb=box(2.6,.14,1.7,0xb3261e); pcb.position.y=.09; g.add(pcb);
+  const hs=box(.9,.9,.8,0xbfc3c9); hs.position.set(.1,.6,0); g.add(hs);
+  const cap=cyl(.2,.2,.45,0x1b1b22); cap.position.set(-.9,.35,.45); g.add(cap);
+  const t1=box(1,.35,.28,0x2f6fd0); t1.position.set(.85,.28,.68); g.add(t1);
+  const t2=box(.7,.35,.28,0x2f6fd0); t2.position.set(-.85,.28,-.68); g.add(t2);
+  return g;
+};
+BUILDERS.battery = ()=>{
+  const g=new THREE.Group();
+  const shell=box(2.4,.9,1.5,0x1b1b22); shell.position.y=.45; g.add(shell);
+  for(let i=0;i<4;i++){ const c=cyl(.28,.28,1.2,0x8a8f98,16); c.rotation.x=Math.PI/2; c.position.set(-.78+i*.52,.45,.1); g.add(c); }
+  const sw=box(.4,.16,.28,0xc4302b); sw.position.set(.85,.98,0); g.add(sw);
+  return g;
+};
+BUILDERS.irarray = ()=>{
+  const g=new THREE.Group();
+  const pcb=box(2.6,.14,.7,0x1c6fb8); pcb.position.y=.08; g.add(pcb);
+  for(const dx of [-.95,0,.95]) for(const dz of [-.16,.16]){
+    const eye=box(.18,.24,.18,0x1b1b22); eye.position.set(dx,.24,dz); g.add(eye);
+  }
+  return g;
+};
+BUILDERS.breadboard = ()=>{
+  const g=new THREE.Group();
+  const cv=document.createElement('canvas'); cv.width=512; cv.height=340;
+  const c=cv.getContext('2d');
+  c.fillStyle='#f7f6f2'; c.fillRect(0,0,512,340);
+  c.fillStyle='#e6e3da';
+  for(let i=0;i<30;i++){ for(let j=0;j<10;j++){ c.beginPath(); c.arc(26+i*15.6,40+j*15.6,3.1,0,7); c.fill(); } }
+  for(let i=0;i<30;i++){ for(const py of [16,306]){ c.beginPath(); c.arc(26+i*15.6,py,3.1,0,7); c.fill(); } }
+  c.strokeStyle='#dcd8cc'; c.lineWidth=2; c.beginPath(); c.moveTo(12,172); c.lineTo(500,172); c.stroke();
+  const tex=new THREE.CanvasTexture(cv);
+  const top=new THREE.MeshStandardMaterial({map:tex,roughness:.85});
+  const side=new THREE.MeshStandardMaterial({color:0xeeece5,roughness:.85});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(4.6,.5,3.0),[side,side,top,side,side,side]);
+  body.position.y=.25; body.castShadow=true; body.receiveShadow=true; g.add(body);
+  return g;
+};
+BUILDERS.hexapod = ()=>{
+  const g=new THREE.Group();
+  const body=box(5,1.2,4,0x2f6fd0); body.position.y=3.2; g.add(body);
+  const head=box(1.6,1,1.4,0x1b1b22); head.position.set(0,3.4,-2.6); g.add(head);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),M(0x22d3ee,.3,0x0891b2)); eye.position.set(0,3.6,-3.3); g.add(eye);
+  for(let i=0;i<6;i++){
+    const side=i<3?-1:1, k=i%3;
+    const hip=new THREE.Group();
+    hip.position.set(side*2.6,3.1,-1.6+k*1.6);
+    hip.name='hip'+i;
+    const up=box(2.2,.5,.5,0x374151); up.position.set(side*1.1,0,0); hip.add(up);
+    const knee=new THREE.Group(); knee.name='knee'+i; knee.position.set(side*2.2,0,0);
+    const lo=box(.45,2.4,.45,0x9aa3ad); lo.position.y=-1.2; knee.add(lo);
+    const foot=box(.7,.3,.7,0x1b1b22); foot.position.y=-2.4; knee.add(foot);
+    hip.add(knee); g.add(hip);
+  }
+  return g;
+};
+BUILDERS.armbase = ()=>{
+  const g=new THREE.Group();
+  const base=cyl(2.4,2.4,.8,0x1b1b22,28); base.position.y=.4; g.add(base);
+  const turret=new THREE.Group(); turret.name='j1';
+  const body=cyl(1.5,1.5,2.8,0x2f6fd0,22); body.position.y=1.4; turret.add(body);
+  const shoulder=new THREE.Group(); shoulder.name='j2'; shoulder.position.y=2.9;
+  const link1=box(1.1,.8,5.6,0x2f6fd0); link1.position.set(0,0,-2.8); shoulder.add(link1);
+  const elbow=new THREE.Group(); elbow.name='j3'; elbow.position.set(0,0,-5.6);
+  const link2=box(.9,.7,4.4,0x374151); link2.position.set(0,0,-2.2); elbow.add(link2);
+  const wrist=new THREE.Group(); wrist.name='j4'; wrist.position.set(0,0,-4.4);
+  const palm=box(1.6,1,1.2,0x1b1b22); wrist.add(palm);
+  for(const dx of [-.75,.75]){ const jaw=box(.35,1.3,.5,0xbfc3c9); jaw.position.set(dx,-.2,-.7); wrist.add(jaw); }
+  elbow.add(wrist); shoulder.add(elbow); turret.add(shoulder); g.add(turret);
+  return g;
+};
+BUILDERS.bench = ()=>{
+  const g=new THREE.Group();
+  const top=box(26,1.4,17,0xc4302b); top.position.y=12; g.add(top);
+  for(const dx of [-11,11]) for(const dz of [-6.5,6.5]){
+    const leg=box(1.4,11.3,1.4,0x2f6fd0); leg.position.set(dx,5.65,dz); g.add(leg);
+  }
+  return g;
+};
+BUILDERS.wall = ()=>{
+  const g=new THREE.Group();
+  const w=box(80,.4,1.2,0xf0eee8); w.position.y=.2; g.add(w);
+  return g;
+};
+
 export const ELECTRONICS = [
   {cat:'Placas', items:[
     {id:'arduino', name:'Arduino UNO', desc:'Microcontrolador', kind:'mcu'},
     {id:'esp32', name:'ESP32 DevKit', desc:'Placa ESP32', kind:'mcu'},
     {id:'placa', name:'Placa Academe', desc:'ESP32 da Academe', kind:'mcu'},
+    {id:'nano', name:'Arduino Nano', desc:'A placa pequena do seguidor', kind:'mcu'},
   ]},
   {cat:'Sensores', items:[
     {id:'ultrasonic', name:'Ultrassônico', desc:'HC-SR04 distância', kind:'sensor'},
     {id:'ir', name:'Sensor IR', desc:'Detecta linha/obstáculo', kind:'sensor'},
+    {id:'irarray', name:'Array IR (3)', desc:'Três sensores de linha', kind:'sensor'},
     {id:'gas', name:'Sensor de gás', desc:'MQ inflamável', kind:'sensor'},
     {id:'color', name:'Sensor de cor', desc:'TCS3200 RGB', kind:'sensor'},
     {id:'ldr', name:'Sensor LDR', desc:'Nível de luz', kind:'sensor'},
@@ -152,12 +254,17 @@ export const ELECTRONICS = [
     {id:'buzzer', name:'Buzzer', desc:'Saída de som', kind:'actuator'},
     {id:'botao', name:'Botão', desc:'Entrada digital', kind:'input'},
   ]},
+  {cat:'Energia e driver', items:[
+    {id:'l298n', name:'Driver L298N', desc:'Ponte H para dois motores', kind:'driver'},
+    {id:'battery', name:'Porta-pilhas', desc:'4 pilhas AA (6 V)', kind:'power'},
+    {id:'breadboard', name:'Breadboard', desc:'Protoboard 830 furos', kind:'board'},
+  ]},
 ];
 
 // ---------- Presets ----------
 BUILDERS.chassis2 = ()=>{
   const g=new THREE.Group();
-  const base=box(5,.3,4,0x892CDD); base.position.y=1; g.add(base);
+  const base=box(6,.3,4.4,0x892CDD); base.position.y=1; g.add(base);
   const caster=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),M(0x666f7d)); caster.position.set(0,.5,1.8); g.add(caster);
   return g;
 };
@@ -212,4 +319,13 @@ export const PRESETS = [
   {id:'propeller', name:'🌀 Hélice'},
   {id:'nameplate', name:'🏷️ Placa de nome'},
   {id:'wheelpreset', name:'🛞 Roda'},
+  {id:'nano', name:'🧩 Arduino Nano'},
+  {id:'irarray', name:'👀 Array IR (3)'},
+  {id:'l298n', name:'🔌 Driver L298N'},
+  {id:'battery', name:'🔋 Porta-pilhas'},
+  {id:'breadboard', name:'⬜ Breadboard'},
+  {id:'hexapod', name:'🕷️ Hexápode'},
+  {id:'armbase', name:'🦾 Braço robótico'},
+  {id:'bench', name:'🪑 Bancada'},
+  {id:'wall', name:'🧱 Parede'},
 ];

@@ -1,10 +1,11 @@
 // app.js — boot, sections, editor, run/stop, persistence
-import { S, THREE, initScene, addShape, addGroup, select, deleteSelected, serialize, deserialize, undo, redo, pushUndo, setTheme, on, emit } from './js/scene.js';
+import { S, THREE, initScene, frameCamera, addShape, addGroup, select, deleteSelected, serialize, deserialize, undo, redo, pushUndo, setTheme, on, emit } from './js/scene.js';
 import { BUILDERS, ELECTRONICS, PRESETS } from './js/parts.js';
 import { PROJECTS, makeTrack } from './js/projects.js';
 import { transpile } from './js/transpile.js';
 import { SIM, buildAPI, startRig, stopRig, simFrame, invalidatePinCache, setTrack } from './js/sim.js';
 import { renderSide, setSection, currentSection, wireBlockButtons } from './js/ui.js';
+import { initWiring, render as renderWiring, autoWire, getWires, setWires } from './js/wiring.js';
 
 window.__builders = BUILDERS;
 window.__S = S; window.__SIM = SIM;
@@ -12,6 +13,7 @@ const $ = s=>document.querySelector(s);
 const viewport = $('#viewport');
 
 initScene(viewport);
+initWiring($('#wiringhost'), println);
 if(matchMedia('(prefers-color-scheme: light)').matches) toggleTheme();
 
 // ---------- theme ----------
@@ -23,13 +25,16 @@ function toggleTheme(){
 $('#theme').onclick = toggleTheme;
 
 // ---------- sections ----------
-const NAVTITLES = {cad:'CAD / Biblioteca', elec:'ELETRÔNICA / Componentes', code:'CÓDIGO / C++', sim:'SIMULAR / Física', cfg:'AJUSTES'};
+const NAVTITLES = {cad:'CAD / Biblioteca', elec:'ELETRÔNICA / Componentes', wire:'LIGAÇÃO / Fios', code:'CÓDIGO / C++', sim:'SIMULAR / Física', cfg:'AJUSTES'};
 function goSection(sec){
   setSection(sec);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active', b.dataset.sec===sec));
   $('#codewrap').classList.toggle('open', sec==='code');
-  $('#side').classList.toggle('hidden', sec==='code');
-  if(sec!=='code') renderSide();
+  $('#wiringwrap').classList.toggle('open', sec==='wire');
+  $('#side').classList.toggle('hidden', sec==='code' || sec==='wire');
+  const qt=$('#quicktools'); if(qt) qt.style.display = sec==='wire' ? 'none' : 'flex';
+  if(sec==='wire') renderWiring();
+  if(sec!=='code' && sec!=='wire') renderSide();
   $('#sec-title').textContent = NAVTITLES[sec]||sec;
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>goSection(b.dataset.sec));
@@ -68,6 +73,9 @@ function loadProject(id){ curProject=id;
   invalidatePinCache();
   setCode(p.code);
   $('#projname').value = p.name.replace(/^[^\s]+\s/,'');
+  setWires([]); autoWire();
+  frameCamera();
+  if(currentSection()==='wire') renderWiring();
   select(null); markSaved('Projeto pronto carregado');
 }
 
@@ -116,6 +124,7 @@ function stopSim(){
 $('#run').onclick=runSim;
 $('#stop').onclick=stopSim;
 $('#gravity').onchange=()=>{ SIM.gravity=parseFloat($('#gravity').value); };
+const fr=$('#friction'); if(fr){ SIM.friction=parseFloat(fr.value); fr.onchange=()=>{ SIM.friction=parseFloat(fr.value); }; }
 
 // button press interaction
 on('select', o=>{
@@ -131,6 +140,8 @@ let lastT = performance.now();
 on('frame', ()=>{
   const now=performance.now(); const dt=Math.min((now-lastT)/1000,.05); lastT=now;
   simFrame(dt);
+  const proj=PROJECTS.find(x=>x.id===curProject);
+  if(proj?.tick){ try{ proj.tick(dt, now/1000); }catch(e){} }
   if(SIM.running){
     const t=[]; 
     if(SIM.telemetry.distance!==undefined) t.push('Distância: '+SIM.telemetry.distance+' cm');
@@ -160,12 +171,15 @@ menu.addEventListener('click', e=>e.stopPropagation());
 
 const LS='robolab.projects';
 const readSaved=()=>{ try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return[]} };
-function currentData(){ return {name:$('#projname').value, code:getCode(), scene:serialize(), gravity:$('#gravity').value}; }
+function currentData(){ return {name:$('#projname').value, code:getCode(), scene:serialize(), gravity:$('#gravity').value, friction:$('#friction')?.value||'0.75', wires:getWires()}; }
 function loadData(d){
   deserialize(d.scene||{objects:[]});
   setCode(d.code||'void setup() {\n}\n\nvoid loop() {\n}\n');
   $('#projname').value=d.name||'Robô sem nome';
   if(d.gravity) $('#gravity').value=d.gravity;
+  if(d.friction && $('#friction')) $('#friction').value=d.friction;
+  setWires(d.wires||[]);
+  if(currentSection()==='wire') renderWiring();
   select(null);
 }
 menu.onclick=e=>{
@@ -221,9 +235,10 @@ $('#learn').onclick=()=>{
   showModal(`<h2>🎓 Tour rápido do RoboLab</h2>
   <div class="step-t">1 · Modele (CAD)</div><p>Escolha peças na Biblioteca à direita (ou teclas 1–0). Clique num objeto para selecionar; use Mover (W), Rotacionar (E) e Escalar (R). Delete remove.</p>
   <div class="step-t">2 · Ligue a eletrônica (ELETRÔNICA)</div><p>Adicione placas, sensores e atuadores. Selecione um componente e defina os pinos dele na aba Desenho — é assim que o código encontra o hardware.</p>
-  <div class="step-t">3 · Programe (CÓDIGO)</div><p>Abra um dos 10 projetos prontos no menu 📚, ou escreva seu C++ de Arduino. Prefere blocos? Monte o programa em 🧩 Blocos e ele vira C++ de verdade.</p>
-  <div class="step-t">4 · Rode (▶)</div><p>Aperte Rodar e veja seu robô se mover com física de verdade. Troque a gravidade para Lua, Marte ou Zero-G e sinta a diferença.</p>
-  <div class="step-t">5 · Guarde</div><p>💾 Salvar grava no navegador. Em ☰ Arquivo você exporta JSON e copia um link de compartilhamento.</p>
+  <div class="step-t">3 · Ligue os fios (LIGAÇÃO)</div><p>Na aba LIGAÇÃO você vê a placa, a breadboard e os componentes de cima. Clique num pino e depois no outro para passar um jumper; clique no vazio para curvar o fio (Backspace desfaz o ponto, Esc cancela). Fio de sinal liga o componente ao pino da placa — e é esse pino que o código usa.</p>
+  <div class="step-t">4 · Programe (CÓDIGO)</div><p>Abra um dos 10 projetos prontos no menu 📚, ou escreva seu C++ de Arduino. Prefere blocos? Monte o programa em 🧩 Blocos e ele vira C++ de verdade.</p>
+  <div class="step-t">5 · Rode (▶)</div><p>Aperte Rodar e veja seu robô se mover com física de verdade. Troque a gravidade para Lua, Marte ou Zero-G e sinta a diferença.</p>
+  <div class="step-t">6 · Guarde</div><p>💾 Salvar grava no navegador. Em ☰ Arquivo você exporta JSON e copia um link de compartilhamento.</p>
   <div class="close-row"><button class="tbtn primary" id="m-close">Começar</button></div>`);
   $('#m-close').onclick=closeModal;
 };
@@ -234,9 +249,11 @@ document.addEventListener('keydown', e=>{
   if(e.target.matches('input,textarea,select')) return;
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='d'){ e.preventDefault(); cloneSelected(); return; }
   const k=e.key.toLowerCase();
   if(k>='0'&&k<='9'){ addShape(HOT[(+k+9)%10]); return; }
   if(k==='w') setMode('translate'); if(k==='e') setMode('rotate'); if(k==='r') setMode('scale');
+  if(k==='y'){ alignGround(); }
   if(k==='g'){ S.grid.visible=!S.grid.visible; }
   if(k==='a'){ S.axes.visible=!S.axes.visible; }
   if(k==='delete'||k==='backspace'){ deleteSelected(); }
@@ -247,6 +264,26 @@ function setMode(m){
   document.querySelectorAll('#quicktools [data-mode]').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
 }
 document.querySelectorAll('#quicktools [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function cloneSelected(){
+  if(!S.selected) return;
+  const src=S.selected, ud=src.userData.robo;
+  let copy;
+  if(ud.build && window.__builders?.[ud.build]) copy = window.__builders[ud.build](ud.params||{});
+  else if(src.isMesh) copy = src.clone();
+  else copy = src.clone(true);
+  copy.position.copy(src.position); copy.position.x += 2.5;
+  copy.rotation.copy(src.rotation); copy.scale.copy(src.scale);
+  addGroup(copy, ud.name+' (cópia)', ud.kind, {params:{...(ud.params||{})}, build:ud.build});
+  select(copy); renderSide();
+}
+function alignGround(){
+  if(!S.selected) return;
+  const box = new THREE.Box3().setFromObject(S.selected);
+  S.selected.position.y -= box.min.y;
+  pushUndo(); updateStatus();
+}
+$('#qt-clone').onclick=cloneSelected;
+$('#qt-ground').onclick=alignGround;
 $('#qt-grid').onclick=()=>{ S.grid.visible=!S.grid.visible; };
 $('#qt-axes').onclick=()=>{ S.axes.visible=!S.axes.visible; };
 const snaps=[0,.5,1,2]; let snapI=2;
@@ -264,8 +301,9 @@ function boot(){
   if(h.startsWith('#p=')){
     try{ loadData(JSON.parse(decodeURIComponent(escape(atob(h.slice(3)))))); markSaved('✓ Projeto compartilhado aberto'); return; }catch(e){}
   }
-  if(q.get('projeto')){ loadProject(q.get('projeto')); return; }
-  loadProject('seguidor-linha');
+  if(q.get('projeto')){ loadProject(q.get('projeto')); }
+  else loadProject('seguidor-linha');
+  if(q.get('sec')) goSection(q.get('sec'));
 }
 wireBlockButtons();
 goSection('cad');

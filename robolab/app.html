@@ -94,6 +94,16 @@ body.light #console{background:#f3eefb;color:#0c6b47}
 #console .err{color:var(--vermelho)}
 #simbar{height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;border-top:1px solid var(--borda);background:var(--bg2);font-size:11.5px;color:var(--dim)}
 #simbar b{color:var(--txt)}
+/* WIRING */
+#wiringwrap{position:absolute;inset:0;display:none;background:var(--bg);overflow:auto}
+#wiringwrap.open{display:block}
+#wiringhost{position:relative;min-height:100%;padding:0}
+#wiringhost svg{display:block;background:#f6f2fd}
+body:not(.light) #wiringhost svg{background:#f2ecfb}
+.wirebar{position:absolute;left:10px;top:10px;display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.96);border:1px solid #e2d9f2;border-radius:10px;padding:7px 10px;font-size:11.5px;z-index:6;color:#3c3352}
+.swatch{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.15);cursor:pointer;display:inline-block}
+.swatch.sel{outline:2px solid #892cdd;outline-offset:1px}
+.chip{background:#f3e9fd;color:#6a1fb0;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:700}
 /* BLOCKS */
 #blockswrap{display:none;flex:1;min-height:0}
 #blockswrap.open{display:flex}
@@ -166,6 +176,8 @@ html.embed #topbar #learn{display:none}
         <button data-mode="translate" class="active">Mover <kbd>W</kbd></button>
         <button data-mode="rotate">Rotacionar <kbd>E</kbd></button>
         <button data-mode="scale">Escalar <kbd>R</kbd></button>
+        <button id="qt-clone">Clonar <kbd>Ctrl+D</kbd></button>
+        <button id="qt-ground">No chão <kbd>Y</kbd></button>
         <button id="qt-snap">Snap: 1 <kbd></kbd></button>
         <button id="qt-grid">Grade <kbd>G</kbd></button>
         <button id="qt-axes">Eixos <kbd>A</kbd></button>
@@ -179,6 +191,8 @@ html.embed #topbar #learn{display:none}
     <div class="tabs" id="side-tabs"></div>
     <div class="body" id="side-body"></div>
   </div>
+
+  <div id="wiringwrap"><div id="wiringhost"></div></div>
 
   <div id="codewrap">
     <div id="codetools">
@@ -211,6 +225,13 @@ html.embed #topbar #learn{display:none}
           <option value="0">🛰 Zero-G (0 m/s²)</option>
         </select>
       </span>
+      <span>Atrito:
+        <select id="friction">
+          <option value="1">🧲 Alto (pneu seco)</option>
+          <option value="0.75" selected>🛞 Médio</option>
+          <option value="0.45">🧊 Baixo (liso)</option>
+        </select>
+      </span>
       <span id="sim-state">Parado</span>
       <span class="spacer"></span>
       <span id="sim-telemetry"></span>
@@ -221,6 +242,7 @@ html.embed #topbar #learn{display:none}
 <div id="nav">
   <button data-sec="cad" class="active">CAD</button>
   <button data-sec="elec">ELETRÔNICA</button>
+  <button data-sec="wire">LIGAÇÃO</button>
   <button data-sec="code">CÓDIGO</button>
   <button data-sec="sim">SIMULAR</button>
   <button data-sec="cfg">AJUSTES</button>

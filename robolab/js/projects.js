@@ -1,7 +1,7 @@
 // projects.js — ready-to-run projects
-import { THREE, addGroup } from './scene.js';
+import { THREE, addGroup, S } from './scene.js';
 import { BUILDERS } from './parts.js';
-import { setTrack } from './sim.js';
+import { setTrack, SIM } from './sim.js';
 
 function put(builderId, name, kind, x, y, z, params={}, ry=0){
   const o = addGroup(BUILDERS[builderId](), name, kind, {params, build:builderId});
@@ -11,15 +11,15 @@ function put(builderId, name, kind, x, y, z, params={}, ry=0){
 export function makeTrack(){
   const cv = document.createElement('canvas'); cv.width=cv.height=512;
   const c = cv.getContext('2d');
-  c.fillStyle='#241038'; c.fillRect(0,0,512,512);
-  c.strokeStyle='#0a0a0a'; c.lineWidth=22; c.lineCap='round';
+  c.fillStyle='#f2efe7'; c.fillRect(0,0,512,512);
+  c.strokeStyle='#111114'; c.lineWidth=22; c.lineCap='round';
   c.beginPath();
   c.moveTo(120,110); c.lineTo(392,110); c.quadraticCurveTo(452,110,452,180);
   c.lineTo(452,340); c.quadraticCurveTo(452,410,392,410);
   c.lineTo(120,410); c.quadraticCurveTo(60,410,60,340);
   c.lineTo(60,180); c.quadraticCurveTo(60,110,120,110);
   c.stroke();
-  const size = 60;
+  const size = 46;
   const tex = new THREE.CanvasTexture(cv);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(size,size),
     new THREE.MeshStandardMaterial({map:tex, roughness:.9}));
@@ -306,3 +306,229 @@ void loop() {
   delay(30);
 }`},
 ];
+
+// ===================== estúdio: robôs do reel =====================
+function deg(d){ return THREE.MathUtils.degToRad(d); }
+function servoAngle(pin){
+  const s = S.objects.find(o=>o.userData.robo?.kind==='servo' && o.userData.robo.params.sig===pin);
+  return s ? (s.userData.robo.params.angle ?? 90) : 90;
+}
+
+PROJECTS.push(
+{ id:'mini-seguidor', name:'🏁 Mini seguidor de linha',
+  build(S){
+    const t = makeTrack(); S.scene.add(t);
+    put('chassis2','Chassi','preset', 0,0,0);
+    put('nano','Arduino Nano','mcu', 0,1.17,0.2, {}, 0);
+    put('battery','Porta-pilhas','battery', 0,1.17,1.5, {});
+    put('bomotor','Motor esquerdo','bomotor', -2.5,0.15,0, {pin:5, side:'L'});
+    put('bomotor','Motor direito','bomotor', 2.5,0.15,0, {pin:6, side:'R'});
+    put('wheelpreset','Roda esquerda','wheel', -3.3,0.8,0, {}, Math.PI/2);
+    put('wheelpreset','Roda direita','wheel', 3.3,0.8,0, {}, Math.PI/2);
+    put('irarray','Array IR','irarray', 0,0.16,-2.5, {sig:7, sig2:8, sig3:9});
+  },
+  code:
+`// MINI SEGUIDOR — array de 3 sensores IR (7 = esq, 8 = centro, 9 = dir)
+// Motores: 5 (esquerdo) e 6 (direito)
+int mEsq = 5, mDir = 6;
+int irEsq = 7, irCentro = 8, irDir = 9;
+
+void setup() {
+  pinMode(mEsq, OUTPUT);
+  pinMode(mDir, OUTPUT);
+  pinMode(irEsq, INPUT);
+  pinMode(irCentro, INPUT);
+  pinMode(irDir, INPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int e = digitalRead(irEsq);
+  int c = digitalRead(irCentro);
+  int d = digitalRead(irDir);
+
+  if (c == 1) {                        // centro na linha: segue reto
+    analogWrite(mEsq, 200);
+    analogWrite(mDir, 200);
+  } else if (e == 1) {                 // linha fugiu para a esquerda
+    analogWrite(mEsq, 40);
+    analogWrite(mDir, 210);
+  } else if (d == 1) {                 // linha fugiu para a direita
+    analogWrite(mEsq, 210);
+    analogWrite(mDir, 40);
+  } else {                             // perdeu: procura devagar
+    analogWrite(mEsq, 120);
+    analogWrite(mDir, 120);
+  }
+  delay(25);
+}`},
+
+{ id:'rover-4wd', name:'🛻 Rover 4WD com ultrassônico',
+  build(S){
+    put('chassis4','Chassi 4 rodas','preset', 0,0,-2);
+    put('l298n','Driver L298N','driver', 0,1.18,-2.5, {});
+    put('battery','Porta-pilhas','battery', 0,1.18,-0.9, {});
+    put('bomotor','Motor 1','bomotor', -2.6,0.3,-7.6, {pin:5, side:'L'});
+    put('bomotor','Motor 2','bomotor', 2.6,0.3,-7.6, {pin:6, side:'R'});
+    put('bomotor','Motor 3','bomotor', -2.6,0.3,-4.4, {pin:5, side:'L'});
+    put('bomotor','Motor 4','bomotor', 2.6,0.3,-4.4, {pin:6, side:'R'});
+    put('ultrasonic','Ultrassônico','ultrasonic', 0,1.0,-8.6, {trig:12, echo:11});
+    put('nano','Arduino Nano','mcu', 0,2.4,-6.2, {}, 0);
+  },
+  code:
+`// ROVER 4WD — anda e desvia de obstáculos com o ultrassônico
+int mEsq = 5, mDir = 6;
+int trig = 12, echo = 11;
+
+void setup() {
+  pinMode(mEsq, OUTPUT);
+  pinMode(mDir, OUTPUT);
+  pinMode(trig, OUTPUT);
+  pinMode(echo, INPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int dist = pulseIn(echo);
+  Serial.print("Distancia: ");
+  Serial.println(dist);
+
+  if (dist > 25) {              // caminho livre: segue em frente
+    analogWrite(mEsq, 210);
+    analogWrite(mDir, 210);
+  } else {                      // obstáculo perto: ré e vira
+    analogWrite(mEsq, -160);
+    analogWrite(mDir, -160);
+    delay(500);
+    analogWrite(mEsq, 210);
+    analogWrite(mDir, 30);
+    delay(600);
+  }
+  delay(60);
+}`},
+
+{ id:'hexapode', name:'🕷️ Hexápode que anda',
+  build(S){
+    put('hexapod','Hexápode','hexapod', 0,0,0);
+    put('placa','Placa Academe','mcu', 0,4.2,0);
+  },
+  code:
+`// HEXÁPODE — as seis pernas alternam em duas tríades para andar
+int motorEsq = 5;
+int motorDir = 6;
+
+void setup() {
+  pinMode(motorEsq, OUTPUT);
+  pinMode(motorDir, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  analogWrite(motorEsq, 200);
+  analogWrite(motorDir, 200);
+  delay(2000);
+  analogWrite(motorEsq, 0);
+  analogWrite(motorDir, 0);
+  delay(1200);
+`,
+  tick(dt, t){
+    const g = S.objects.find(o=>o.userData.robo?.kind==='hexapod');
+    if(!g) return;
+    const speed = SIM.running ? Math.max(SIM.lv, SIM.rv)/255 : 0;
+    const phase = t*(3 + speed*7);
+    for(let i=0;i<6;i++){
+      const hip = g.getObjectByName('hip'+i), knee = g.getObjectByName('knee'+i);
+      if(!hip || !knee) continue;
+      const off = (i%2 ? Math.PI : 0) + (i<3 ? 0 : Math.PI/2);
+      hip.rotation.y = Math.sin(phase+off) * (0.06 + speed*0.34);
+      hip.rotation.z = Math.sin(phase+off+Math.PI/2) * (0.02 + speed*0.1);
+      knee.rotation.z = Math.cos(phase+off) * (0.03 + speed*0.26);
+    }
+  } },
+
+{ id:'braco-robotico', name:'🦾 Braço robótico (pega e coloca)',
+  build(S){
+    put('bench','Bancada','bench', 0,0,0);
+    put('armbase','Braço','armbase', 0,12.7,0);
+    put('servo','Servo base (9)','servo', 7,12.72,3, {sig:9});
+    put('servo','Servo ombro (10)','servo', 7,12.72,1, {sig:10});
+    put('servo','Servo cotovelo (11)','servo', 7,12.72,-1, {sig:11});
+    put('servo','Servo garra (12)','servo', 7,12.72,-3, {sig:12});
+    put('nano','Arduino Nano','mcu', -7,12.72,3, {});
+    put('battery','Porta-pilhas','battery', -7,12.72,0, {});
+  },
+  code:
+`// BRAÇO ROBÓTICO — quatro servos: base, ombro, cotovelo e garra
+Servo base, ombro, cotovelo, garra;
+
+void setup() {
+  base.attach(9);
+  ombro.attach(10);
+  cotovelo.attach(11);
+  garra.attach(12);
+  Serial.begin(9600);
+}
+
+void loop() {
+  garra.write(60);        // abre a garra
+  delay(500);
+  base.write(90);         // gira para o objeto
+  ombro.write(70);
+  delay(700);
+  cotovelo.write(120);    // desce
+  delay(700);
+  garra.write(110);       // fecha (pega)
+  delay(500);
+  ombro.write(110);       // levanta
+  delay(700);
+  base.write(140);        // leva para o outro lado
+  delay(900);
+  cotovelo.write(60);
+  garra.write(60);        // solta
+  delay(900);
+  base.write(90);
+  ombro.write(90);
+  cotovelo.write(90);
+  delay(1200);
+`,
+  tick(dt){
+    const arm = S.objects.find(o=>o.userData.robo?.kind==='armbase');
+    if(!arm) return;
+    const j1=arm.getObjectByName('j1'), j2=arm.getObjectByName('j2'),
+          j3=arm.getObjectByName('j3'), j4=arm.getObjectByName('j4');
+    if(!j1) return;
+    const k = Math.min(1, dt*7);
+    j1.rotation.y += (deg(servoAngle(9)-90) - j1.rotation.y) * k;
+    j2.rotation.x += (deg(servoAngle(10)-90)*0.55 - j2.rotation.x) * k;
+    j3.rotation.x += (deg(servoAngle(11)-90)*0.75 - j3.rotation.x) * k;
+    if(j4){
+      const open = (servoAngle(12)-60)/60;
+      j4.children.forEach(c=>{ if(c.geometry && c.geometry.parameters?.width === 0.35) c.position.x = (c.position.x<0?-1:1)*(0.55+open*0.35); });
+    }
+  } },
+
+{ id:'bancada', name:'🧪 Bancada livre (monte do zero)',
+  build(S){
+    put('bench','Bancada','bench', 0,0,0);
+    put('breadboard','Breadboard','board', 0,12.7,0, {});
+    put('nano','Arduino Nano','mcu', -6.5,12.72,0, {});
+    put('battery','Porta-pilhas','battery', -6.5,12.72,-3.5, {});
+    put('servo','Servo SG90','servo', 6.5,12.72,2, {sig:9});
+    put('irarray','Array IR','irarray', 6.5,12.72,-0.5, {sig:7, sig2:8, sig3:9});
+    put('l298n','Driver L298N','driver', 6.5,12.72,-3, {});
+  },
+  code:
+`// BANCADA LIVRE — comece por aqui: escolha as peças e ligue os fios
+// Depois programe e aperte ▶ Rodar.
+void setup() {
+  Serial.begin(9600);
+  Serial.println("Bancada pronta");
+}
+
+void loop() {
+  digitalWrite(13, HIGH);
+  delay(600);
+  digitalWrite(13, LOW);
+  delay(600);
+}`},
+);

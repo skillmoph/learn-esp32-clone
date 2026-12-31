@@ -28,6 +28,7 @@ export function initScene(container){
   S.orbit.enableDamping = true; S.orbit.mouseButtons = {LEFT:null, MIDDLE:THREE.MOUSE.ROTATE, RIGHT:THREE.MOUSE.PAN};
   S.orbit.target.set(0, 1, 0);
   const hemi = new THREE.HemisphereLight(0xcbb4f5, 0x1a0b2e, 1.0); S.scene.add(hemi);
+  S.scene.add(new THREE.AmbientLight(0xffffff, 0.55));
   const dir = new THREE.DirectionalLight(0xffffff, 1.6); dir.position.set(14, 24, 10);
   dir.castShadow = true; dir.shadow.mapSize.set(2048,2048);
   dir.shadow.camera.left=-40; dir.shadow.camera.right=40; dir.shadow.camera.top=40; dir.shadow.camera.bottom=-40;
@@ -61,6 +62,18 @@ export function initScene(container){
   }
   new ResizeObserver(resize).observe(container); resize();
   (function loop(){ requestAnimationFrame(loop); S.orbit.update(); emit('frame'); S.renderer.render(S.scene, S.camera); })();
+}
+
+export function frameCamera(){
+  if(!S.objects.length) return;
+  const box = new THREE.Box3();
+  S.objects.forEach(o=>box.expandByObject(o));
+  const size = Math.max(box.getSize(new THREE.Vector3()).length(), 6);
+  const center = box.getCenter(new THREE.Vector3());
+  S.orbit.target.copy(center);
+  S.camera.position.set(center.x + size*0.72, center.y + size*0.62, center.z + size*1.05);
+  S.camera.lookAt(center);
+  S.orbit.update();
 }
 
 export function setTheme(light){
