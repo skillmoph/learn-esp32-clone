@@ -130,7 +130,15 @@ footer{border-top:1px solid var(--borda);padding:16px;text-align:center;font-siz
   .rail{display:none}
   .benchwrap{height:62vh;min-height:420px}
   .side{border-left:none;border-top:1px solid var(--borda)}
-  .topbar .tabs{display:none}
+  .topbar{flex-wrap:wrap;row-gap:6px;height:auto;padding:8px 12px}
+  .hint{white-space:normal;max-width:92%;text-align:center;font-size:11px;padding:6px 10px}
+  .topbar .tabs{order:9;width:100%;margin:2px 0 0;gap:6px}
+  .topbar .tabs .tab{flex:1;text-align:center}
+  .rail{display:block;padding:10px 12px 6px;border-right:none;border-bottom:1px solid var(--borda)}
+  .rail h3{margin:2px 0 6px}
+  .rail #boardList{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .rail #boardList .boardcard{flex:0 0 auto;width:196px;margin-bottom:0}
+  .rail .sep,.rail #projList,.rail h3:last-of-type{display:none}
 }
 </style>
 </head>
