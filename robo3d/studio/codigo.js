@@ -40,6 +40,7 @@ export class PainelCodigo {
       }
     });
 
+    this.trocarLingua('blocos');
     document.getElementById('btnCompilar').addEventListener('click', () => this.compilarAgora());
     document.getElementById('btnRodarCodigo').addEventListener('click', () => {
       const r = this.compilarAgora();
@@ -219,10 +220,8 @@ export class PainelCodigo {
   }
 
   atualizarCpp() {
-    if (this.lingua === 'blocos') {
-      this.cpp = blocosParaCpp(this.blocos);
-      this.aoEditar?.(this.cpp);
-    }
+    // os blocos geram código na hora de compilar/rodar; o C++ escrito à mão fica guardado
+    if (this.lingua === 'blocos') this.elEditor.value = blocosParaCpp(this.blocos);
   }
 }
 

@@ -96,10 +96,10 @@ export class Mundo {
 
     // obstáculo de referência (só aparece rodando)
     const alvo = new THREE.Mesh(
-      new THREE.BoxGeometry(0.9, 0.9, 0.9),
+      new THREE.BoxGeometry(1.0, 1.4, 1.0),
       new THREE.MeshStandardMaterial({ color: 0xd9c9f7, roughness: 0.7 })
     );
-    alvo.position.set(0, 0.45, -6.5);
+    alvo.position.set(0, 0.7, -6.5);
     alvo.castShadow = true; alvo.receiveShadow = true;
     alvo.visible = false;
     this.scene.add(alvo);
