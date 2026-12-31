@@ -24,9 +24,13 @@ export class Mundo {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // resposta mais fotográfica para metal, plástico e acrílico
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xf1f5ef);
+    this.criarAmbiente();
 
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
     this.camera.position.set(5.2, 4.6, 6.4);
@@ -52,6 +56,29 @@ export class Mundo {
     new ResizeObserver(() => this.redimensionar()).observe(canvas);
     window.addEventListener('resize', () => this.redimensionar());
     this.animar();
+  }
+
+  // ambiente suave gerado na hora: é o que faz metal, vidro e plástico
+  // refletirem como componente de verdade em vez de bloco chapado
+  criarAmbiente() {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 128;
+    const x = cv.getContext('2d');
+    const ceu = x.createLinearGradient(0, 0, 0, 128);
+    ceu.addColorStop(0, '#ffffff');
+    ceu.addColorStop(0.5, '#eef4f0');
+    ceu.addColorStop(0.52, '#d6ddd8');
+    ceu.addColorStop(1, '#9faaa4');
+    x.fillStyle = ceu; x.fillRect(0, 0, 256, 128);
+    x.fillStyle = 'rgba(255,255,255,.85)';
+    x.beginPath(); x.arc(70, 34, 16, 0, Math.PI * 2); x.fill();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromEquirectangular(tex).texture;
+    pmrem.dispose();
+    tex.dispose();
   }
 
   montarCena() {
