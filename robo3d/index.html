@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estúdio 3D — monte o robô, ligue os fios e rode o código | Academe Educação</title>
+<meta name="description" content="Monte o corpo do robô em 3D, ligue a eletrônica fio a fio, escreva o código em blocos ou Arduino C++ e veja o robô funcionar no navegador. Grátis, sem instalar nada.">
+<meta name="theme-color" content="#892CDD">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --roxo:#892CDD; --roxo-esc:#5a1b9e; --ink:#160232; --branco:#fff;
+  --cinza:#6b6280; --soft:#f6f2fc; --borda:#e7dff5; --ok:#12b886; --amarelo:#f5b301;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;color:var(--ink);background:#fbfafc;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Sora',sans-serif;line-height:1.12;letter-spacing:-.02em}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:20;background:rgba(251,250,252,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--borda)}
+.nav{display:flex;align-items:center;gap:14px;height:62px}
+.logo{display:flex;align-items:center;gap:9px;font-family:'Sora';font-weight:800;font-size:16px;text-decoration:none}
+.logo .mark{width:31px;height:31px;border-radius:9px;background:linear-gradient(140deg,#a855f7,#6b21a8);display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 12px rgba(137,44,221,.35)}
+.logo small{font-family:'Poppins';font-weight:600;font-size:10px;color:var(--roxo);background:var(--soft);border:1px solid var(--borda);border-radius:20px;padding:2px 8px}
+.nav .links{display:flex;gap:4px;margin-left:14px}
+.nav .links a{padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--cinza);text-decoration:none}
+.nav .links a:hover{background:var(--soft);color:var(--ink)}
+.nav .grow{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--roxo);color:#fff;border-radius:12px;padding:11px 20px;font-family:'Sora';font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 8px 20px rgba(137,44,221,.26);transition:.15s}
+.btn:hover{background:var(--roxo-esc);transform:translateY(-1px)}
+.btn.ghost{background:#fff;color:var(--roxo);border:1.5px solid var(--borda);box-shadow:none}
+.btn.ghost:hover{border-color:var(--roxo);background:var(--soft)}
+
+.hero{padding:58px 0 30px;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+.hero .selo{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--roxo);background:var(--soft);border:1px solid var(--borda);border-radius:30px;padding:5px 13px;margin-bottom:16px}
+.hero h1{font-size:44px;font-weight:800}
+.hero h1 em{font-style:normal;color:var(--roxo)}
+.hero p.sub{font-size:16.5px;color:var(--cinza);margin:16px 0 22px;max-width:520px}
+.hero .checks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;background:#fff;border:1px solid var(--borda);border-radius:30px;padding:6px 12px;box-shadow:0 2px 8px rgba(22,2,50,.04)}
+.check b{color:var(--ok)}
+.hero .acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hero .acoes small{font-size:11.5px;color:var(--cinza)}
+.tela{border-radius:18px;overflow:hidden;border:1px solid var(--borda);box-shadow:0 24px 50px rgba(22,2,50,.16);background:#fff;position:relative}
+.tela .barra{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--borda);background:#fdfcff}
+.tela .barra i{width:8px;height:8px;border-radius:50%;background:#e3dcf1;display:block}
+.tela .barra span{margin-left:8px;font-size:11px;color:var(--cinza);font-weight:600}
+.tela img{display:block;width:100%;height:auto}
+.tela .rodape{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid var(--borda);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;color:var(--ok)}
+
+section{padding:44px 0}
+h2{font-size:29px;font-weight:800;margin-bottom:6px}
+.sub2{color:var(--cinza);font-size:14.5px;margin-bottom:26px}
+.modelos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.modelo{border:1px solid var(--borda);border-radius:16px;padding:16px;background:#fff;text-decoration:none;transition:.16s;display:flex;flex-direction:column;gap:6px}
+.modelo:hover{border-color:var(--roxo);box-shadow:0 14px 30px rgba(22,2,50,.09);transform:translateY(-3px)}
+.modelo .tile{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;font-family:'Sora';font-weight:800;font-size:13px}
+.modelo b{font-family:'Sora';font-size:14px}
+.modelo span{font-size:12px;color:var(--cinza);line-height:1.4}
+.modelo .abrir{margin-top:auto;font-size:12px;font-weight:700;color:var(--roxo)}
+
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.passo{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:18px}
+.passo .n{width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--roxo);font-family:'Sora';font-weight:800;font-size:12px;display:grid;place-items:center;margin-bottom:10px}
+.passo b{font-family:'Sora';font-size:14.5px;display:block;margin-bottom:4px}
+.passo p{font-size:12.5px;color:var(--cinza)}
+
+.pecas{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.peca{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--borda);border-radius:12px;padding:11px 12px}
+.peca .tile{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:10px}
+.peca b{display:block;font-size:12.5px;font-family:'Sora'}
+.peca span{font-size:11px;color:var(--cinza)}
+
+.faq{display:grid;gap:10px;max-width:760px}
+.faq details{background:#fff;border:1px solid var(--borda);border-radius:13px;padding:14px 16px}
+.faq summary{font-family:'Sora';font-weight:700;font-size:14px;cursor:pointer}
+.faq p{font-size:13px;color:var(--cinza);margin-top:8px}
+
+.cta{background:linear-gradient(140deg,#2a0a4d,#5a1b9e 60%,#892CDD);border-radius:22px;padding:38px;color:#fff;text-align:center}
+.cta h2{color:#fff;font-size:30px}
+.cta p{color:#e4d6f8;font-size:14.5px;margin:8px 0 20px}
+.cta .btn{background:#fff;color:var(--roxo);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+
+footer{border-top:1px solid var(--borda);padding:26px 0 40px;color:var(--cinza);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;padding-top:34px}
+  .hero h1{font-size:34px}
+  .modelos{grid-template-columns:1fr 1fr}
+  .passos{grid-template-columns:1fr}
+  .pecas{grid-template-columns:1fr 1fr}
+  .nav .links{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="/robo3d/"><span class="mark">A</span> Estúdio 3D <small>Academe</small></a>
+    <nav class="links">
+      <a href="#modelos">Modelos</a>
+      <a href="#como">Como funciona</a>
+      <a href="#pecas">Peças</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <div class="grow"></div>
+    <a class="btn" href="/robo3d/studio/">Abrir o estúdio</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="selo">Laboratório de robótica no navegador</span>
+      <h1>Monte o robô. Ligue os fios. <em>Rode o código.</em></h1>
+      <p class="sub">O corpo em 3D, a eletrônica de verdade e o código do Arduino no mesmo lugar. Nada de comprar peça, nada de instalar programa.</p>
+      <div class="checks">
+        <span class="check">Eletrônica de verdade <b>✓</b></span>
+        <span class="check">Corpo em 3D <b>✓</b></span>
+        <span class="check">Código <b>✓</b></span>
+        <span class="check">Tudo no navegador, grátis <b>✓</b></span>
+      </div>
+      <div class="acoes">
+        <a class="btn" href="/robo3d/studio/">▶ Abrir o estúdio</a>
+        <a class="btn ghost" href="/robo3d/studio/?modelo=cao">Ver o cão robô</a>
+        <small>Funciona melhor no computador</small>
+      </div>
+    </div>
+    <div class="tela">
+      <div class="barra"><i></i><i></i><i></i><span>Estúdio 3D · rover marciano</span></div>
+      <img src="/robo3d/capa-estudio.png" alt="Rover montado no Estúdio 3D da Academe: chassi roxo, quatro rodas, Arduino, driver de motor e fios ligados" width="1120" height="720">
+      <span class="rodape">● simulação rodando</span>
+    </div>
+  </section>
+
+  <section id="modelos">
+    <h2>Robôs prontos para abrir</h2>
+    <p class="sub2">Já vêm montados, ligados e programados. Clique e veja funcionar.</p>
+    <div class="modelos">
+      <a class="modelo" href="/robo3d/studio/?modelo=cao">
+        <span class="tile" style="background:linear-gradient(140deg,#7a3fc0,#5a1b9e)">CR</span>
+        <b>Cão robô</b><span>12 servos nas quatro patas. Anda, abana o rabo e para no obstáculo.</span>
+        <span class="abrir">Abrir →</span>
+      </a>
+      <a class="modelo" href="/robo3d/studio/?modelo=rover">
+        <span class="tile" style="background:linear-gradient(140deg,#b02222,#7a1414)">RM</span>
+        <b>Rover marciano</b><span>Quatro rodas, driver L298N, braço e sensor de distância.</span>
+        <span class="abrir">Abrir →</span>
+      </a>
+      <a class="modelo" href="/robo3d/studio/?modelo=solarvision">
+        <span class="tile" style="background:linear-gradient(140deg,#e0a80f,#b07d00)">RS</span>
+        <b>Rover Solarvision</b><span>Cara na tela OLED e dois braços que carregam a bola.</span>
+        <span class="abrir">Abrir →</span>
+      </a>
+      <a class="modelo" href="/robo3d/studio/?modelo=humanoide">
+        <span class="tile" style="background:linear-gradient(140deg,#2f6fed,#1c46a0)">HU</span>
+        <b>Humanoide</b><span>18 servos e giroscópio. Anda no lugar e acena para a turma.</span>
+        <span class="abrir">Abrir →</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="como">
+    <h2>Como funciona</h2>
+    <p class="sub2">Três bancadas, um robô só.</p>
+    <div class="passos">
+      <div class="passo"><div class="n">1</div><b>Bancada 3D</b><p>Arraste as peças para a bancada: placa, sensores, servos, rodas. Gire, escale e encaixe na grade.</p></div>
+      <div class="passo"><div class="n">2</div><b>Fiação</b><p>Clique no pino da placa e no pino do componente. O fio aparece com a cor certa, e o estúdio avisa se é curto.</p></div>
+      <div class="passo"><div class="n">3</div><b>Código</b><p>Monte por blocos ou escreva Arduino C++. Compile, rode e acompanhe tudo no monitor serial.</p></div>
+    </div>
+  </section>
+
+  <section id="pecas">
+    <h2>Peças de verdade</h2>
+    <p class="sub2">As mesmas que aparecem na mesa da aula.</p>
+    <div class="pecas">
+      <div class="peca"><span class="tile" style="background:#0a5fa8">AU</span><div><b>Arduino Uno</b><span>roda o seu código</span></div></div>
+      <div class="peca"><span class="tile" style="background:#23232d">ED</span><div><b>ESP32</b><span>Wi-Fi e Bluetooth</span></div></div>
+      <div class="peca"><span class="tile" style="background:#1a4f9c">SU</span><div><b>Ultrassônico</b><span>mede distância</span></div></div>
+      <div class="peca"><span class="tile" style="background:#2f6fed">SS</span><div><b>Servo SG90</b><span>gira até 180°</span></div></div>
+      <div class="peca"><span class="tile" style="background:#b02222">DL</span><div><b>Driver L298N</b><span>força para dois motores</span></div></div>
+      <div class="peca"><span class="tile" style="background:#e0a80f">MB</span><div><b>Motor BO</b><span>gira a roda</span></div></div>
+      <div class="peca"><span class="tile" style="background:#1f6b3a">DH</span><div><b>DHT11</b><span>temperatura e umidade</span></div></div>
+      <div class="peca"><span class="tile" style="background:#892cdd">TO</span><div><b>Tela OLED</b><span>mostra os olhos</span></div></div>
+    </div>
+  </section>
+
+  <section id="duvidas">
+    <h2>Dúvidas rápidas</h2>
+    <p class="sub2">O que costumam perguntar antes de abrir.</p>
+    <div class="faq">
+      <details><summary>É de graça mesmo?</summary><p>Sim. Abrir, montar, ligar os fios, compilar e rodar não custa nada e não pede cadastro.</p></details>
+      <details><summary>Preciso de computador?</summary><p>Para montar e programar, sim: um notebook ou computador com navegador. No celular a bancada abre, mas a tela é pequena para arrastar peça.</p></details>
+      <details><summary>Que código posso escrever?</summary><p>Blocos, para quem está começando, e Arduino C++ de verdade: pinMode, digitalWrite, delay, Serial, Servo e funções próprias.</p></details>
+      <details><summary>O robô anda sozinho?</summary><p>Ele obedece ao código. Se o seu programa liga o motor e espera, ele anda; se lê o sensor e decide, ele desvia. Parou o código, parou o robô.</p></details>
+      <details><summary>O projeto fica salvo?</summary><p>Fica salvo neste navegador: o botão salvar guarda as peças, os fios e o código do seu jeito.</p></details>
+    </div>
+  </section>
+
+  <section>
+    <div class="cta">
+      <h2>Comece pelo robô que você quiser</h2>
+      <p>Abra um modelo pronto ou comece uma bancada vazia. É tudo no navegador.</p>
+      <a class="btn" href="/robo3d/studio/">Abrir o estúdio 3D</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>Academe Educação · Estúdio 3D</span>
+    <span>Feito para aulas de robótica e letramento em tecnologia</span>
+  </footer>
+</main>
+</body>
+</html>

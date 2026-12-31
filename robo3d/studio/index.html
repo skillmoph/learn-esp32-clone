@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estúdio 3D — Monte seu robô | Academe Educação</title>
+<meta name="description" content="Monte o corpo em 3D, ligue a eletrônica fio a fio, escreva o código e veja o robô funcionar. Arduino, ESP32, servos, sensores e motores no navegador. Grátis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --roxo:#892CDD; --roxo-esc:#5a1b9e; --ink:#160232; --branco:#fff;
+  --cinza:#6b6280; --soft:#f6f2fc; --borda:#e7dff5;
+  --ok:#12b886; --erro:#e03131; --amarelo:#f5b301; --azul:#2f6fed;
+  --painel:#ffffff; --fundo:#fbfafc;
+  --sombra:0 8px 24px rgba(22,2,50,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Poppins',sans-serif;color:var(--ink);background:var(--fundo);line-height:1.45;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Sora',sans-serif;line-height:1.15}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;color:inherit}
+.mono{font-family:'JetBrains Mono',monospace}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#d9cfec;border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- topo ---------------- */
+.topbar{display:flex;align-items:center;gap:12px;height:56px;padding:0 14px;background:#fff;border-bottom:1px solid var(--borda);position:relative;z-index:30}
+.logo{display:flex;align-items:center;gap:9px;font-family:'Sora';font-weight:800;font-size:15px;white-space:nowrap}
+.logo .mark{width:29px;height:29px;border-radius:9px;background:linear-gradient(140deg,#a855f7,#6b21a8);display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800;box-shadow:0 4px 12px rgba(137,44,221,.35)}
+.logo small{font-family:'Poppins';font-weight:600;font-size:10px;color:var(--roxo);background:var(--soft);border:1px solid var(--borda);border-radius:20px;padding:2px 8px}
+.proj{display:flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--borda);border-radius:10px;padding:5px 10px}
+.proj input{border:none;background:transparent;font-size:13px;font-weight:600;width:150px;outline:none}
+.proj .sv{font-size:10.5px;color:var(--ok);font-weight:600}
+.tabs{display:flex;gap:2px;margin-left:6px}
+.tab{padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;color:var(--cinza);white-space:nowrap}
+.tab:hover{background:var(--soft);color:var(--ink)}
+.tab.on{background:var(--soft);color:var(--roxo)}
+.grow{flex:1}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--roxo);color:#fff;border-radius:11px;padding:9px 15px;font-family:'Sora';font-weight:700;font-size:13px;box-shadow:0 6px 16px rgba(137,44,221,.24);transition:.15s;white-space:nowrap}
+.btn:hover{background:var(--roxo-esc);transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;color:var(--roxo);border:1.5px solid var(--borda);box-shadow:none}
+.btn.ghost:hover{border-color:var(--roxo);background:var(--soft)}
+.btn.run{background:var(--ok);box-shadow:0 6px 16px rgba(18,184,134,.28)}
+.btn.run:hover{background:#0ea172}
+.btn.stop{background:var(--erro);box-shadow:0 6px 16px rgba(224,49,49,.24)}
+.btn.stop:hover{background:#c92a2a}
+.icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--cinza);font-size:15px;border:1px solid transparent}
+.icon:hover{background:var(--soft);color:var(--roxo)}
+.icon.on{background:var(--soft);color:var(--roxo);border-color:var(--borda)}
+
+/* ---------------- layout ---------------- */
+.app{display:grid;grid-template-columns:236px 1fr 288px;grid-template-rows:1fr 0;height:calc(100% - 56px);position:relative}
+.app.code-open{grid-template-rows:1fr 300px}
+.painel{background:var(--painel);overflow-y:auto;overflow-x:hidden}
+.painel.esq{border-right:1px solid var(--borda);padding:12px 12px 26px}
+.painel.dir{border-left:1px solid var(--borda);padding:12px 12px 26px}
+.viewport{position:relative;background:#f3f6f2;overflow:hidden}
+#cena{display:block;width:100%;height:100%}
+.painel.baixo{grid-column:1/-1;border-top:1px solid var(--borda);display:none;grid-template-rows:auto 1fr;overflow:hidden}
+.app.code-open .painel.baixo{display:grid}
+
+h4.sec{font-family:'Sora';font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cinza);margin:14px 0 8px;display:flex;align-items:center;gap:6px}
+h4.sec:first-child{margin-top:0}
+h4.sec .tag{font-size:9.5px;letter-spacing:0;text-transform:none;background:var(--soft);color:var(--roxo);border-radius:20px;padding:1px 7px;font-weight:600}
+
+/* ferramentas */
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{display:flex;align-items:center;gap:7px;padding:8px 9px;border:1px solid var(--borda);border-radius:10px;font-size:11.5px;font-weight:600;color:var(--cinza);background:#fff;text-align:left}
+.tool:hover{border-color:#cdb6f2;color:var(--ink);background:var(--soft)}
+.tool.on{background:var(--roxo);border-color:var(--roxo);color:#fff;box-shadow:0 4px 12px rgba(137,44,221,.22)}
+.tool .ic{font-size:13px}
+.tool.wide{grid-column:1/-1}
+
+/* peças */
+.pecas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.peca{display:flex;flex-direction:column;gap:4px;padding:7px;border:1px solid var(--borda);border-radius:10px;background:#fff;font-size:10.5px;font-weight:600;color:var(--cinza);text-align:left;line-height:1.2}
+.peca:hover{border-color:#cdb6f2;background:var(--soft);color:var(--ink)}
+.peca .thumb{height:30px;border-radius:6px;background:var(--soft);display:grid;place-items:center;font-size:16px}
+.peca span.n{color:var(--ink)}
+
+/* propriedades */
+.props .linha{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:7px}
+.props .linha label{color:var(--cinza);font-weight:600}
+.props input[type=number],.props input[type=text],.props select{border:1px solid var(--borda);border-radius:8px;padding:5px 7px;font-size:12px;width:74px;background:#fff;outline:none}
+.props input:focus,.props select:focus{border-color:var(--roxo)}
+.vazio{font-size:11.5px;color:var(--cinza);background:var(--soft);border:1px dashed var(--borda);border-radius:10px;padding:12px;text-align:center;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:10.5px;font-weight:600;border-radius:7px;padding:2px 7px;background:var(--soft);color:var(--roxo);border:1px solid var(--borda)}
+.lista-wires{display:flex;flex-direction:column;gap:5px}
+.wire-row{display:flex;align-items:center;gap:7px;font-size:11px;border:1px solid var(--borda);border-radius:8px;padding:5px 7px;background:#fff}
+.wire-row .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.wire-row .x{margin-left:auto;color:var(--cinza);font-weight:700;padding:0 3px}
+.wire-row .x:hover{color:var(--erro)}
+
+/* status simulação */
+.sim-info{font-size:11.5px;color:var(--cinza);display:flex;flex-direction:column;gap:5px}
+.sim-info b{color:var(--ink);font-weight:600}
+.medidor{height:6px;border-radius:6px;background:var(--soft);overflow:hidden}
+.medidor i{display:block;height:100%;background:linear-gradient(90deg,#12b886,#892CDD);width:0%}
+
+/* viewport overlays */
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud .dica{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(255,255,255,.94);border:1px solid var(--borda);border-radius:20px;padding:6px 14px;font-size:11.5px;font-weight:600;color:var(--cinza);box-shadow:var(--sombra);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.hud .status{position:absolute;left:14px;bottom:14px;display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.94);border:1px solid var(--borda);border-radius:12px;padding:7px 12px;font-size:11.5px;font-weight:600;color:var(--cinza);box-shadow:var(--sombra)}
+.hud .status b{color:var(--ink)}
+.hud .status .luz{width:8px;height:8px;border-radius:50%;background:#c9c2d8}
+.hud .status.rodando .luz{background:var(--ok);box-shadow:0 0 0 4px rgba(18,184,134,.18)}
+.hud .eixos{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+.hud .eixos button{pointer-events:auto;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.94);border:1px solid var(--borda);font-size:12px;color:var(--cinza);font-weight:700;box-shadow:var(--sombra)}
+.hud .eixos button:hover{color:var(--roxo);border-color:var(--roxo)}
+.hud .modos{position:absolute;right:14px;top:14px;display:flex;gap:6px;pointer-events:auto}
+.hud .modos button{background:rgba(255,255,255,.94);border:1px solid var(--borda);border-radius:10px;padding:6px 10px;font-size:11px;font-weight:600;color:var(--cinza);box-shadow:var(--sombra)}
+.hud .modos button.on{background:var(--roxo);color:#fff;border-color:var(--roxo)}
+
+/* toast */
+.toasts{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none;z-index:20;width:min(92%,520px)}
+.toast{background:#fff;border:1px solid var(--borda);border-left:4px solid var(--roxo);border-radius:10px;padding:9px 14px;font-size:12px;font-weight:600;color:var(--ink);box-shadow:var(--sombra);animation:sobe .18s ease-out;width:100%}
+.toast.ok{border-left-color:var(--ok)}
+.toast.erro{border-left-color:var(--erro)}
+@keyframes sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- painel de código ---------- */
+.codigo-top{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--borda);background:#fff}
+.seg{display:flex;background:var(--soft);border:1px solid var(--borda);border-radius:9px;padding:2px}
+.seg button{padding:5px 11px;border-radius:7px;font-size:11.5px;font-weight:700;color:var(--cinza)}
+.seg button.on{background:#fff;color:var(--roxo);box-shadow:0 1px 4px rgba(22,2,50,.08)}
+.codigo-body{display:grid;grid-template-columns:1fr 320px;overflow:hidden;min-height:0}
+.editor{position:relative;overflow:auto;background:#fdfcff;border-right:1px solid var(--borda);min-height:0}
+.editor textarea{width:100%;height:100%;border:none;outline:none;resize:none;background:transparent;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;padding:10px 12px 10px 46px;color:#2b1b45;tab-size:2;white-space:pre;min-height:220px}
+.gutter{position:absolute;left:0;top:0;bottom:0;width:38px;background:#f4f0fb;border-right:1px solid var(--borda);font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;color:#a99cc4;text-align:right;padding:10px 6px 10px 0;overflow:hidden;user-select:none}
+.blocos{padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.bloco{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--borda);border-radius:9px;padding:6px 8px;font-size:11px;background:#fff}
+.bloco .kw{font-weight:700;color:var(--roxo)}
+.bloco select,.bloco input{border:1px solid var(--borda);border-radius:6px;padding:2px 5px;font-size:11px;background:#fff;outline:none}
+.bloco input[type=number]{width:60px}
+.bloco .del{margin-left:auto;color:var(--cinza);font-weight:700}
+.bloco .del:hover{color:var(--erro)}
+.bloco.rep{border-left:3px solid var(--roxo);flex-direction:column;align-items:stretch}
+.bloco .dentro{padding-left:12px;display:flex;flex-direction:column;gap:5px;border-left:2px dashed var(--borda);margin-left:3px}
+.add-bloco{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.add-bloco button{font-size:10.5px;font-weight:600;border:1px dashed var(--borda);border-radius:8px;padding:4px 8px;color:var(--cinza);background:#fff}
+.add-bloco button:hover{border-color:var(--roxo);color:var(--roxo);background:var(--soft)}
+.saida{border-left:1px solid var(--borda);display:flex;flex-direction:column;min-height:0;background:#fff}
+.saida-head{padding:7px 10px;border-bottom:1px solid var(--borda);display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.06em}
+.compila{display:flex;gap:12px;padding:7px 10px;border-bottom:1px solid var(--borda);font-size:10.5px;color:var(--cinza)}
+.compila b{display:block;color:var(--ink);font-size:12px;font-family:'Sora'}
+.compila .ok{color:var(--ok);font-weight:700}
+.serial{flex:1;overflow-y:auto;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:#2b1b45;background:#fbfafc;min-height:0}
+.serial .t{color:#a99cc4}
+.serial .e{color:var(--erro)}
+
+/* ---------- modais ---------- */
+.modal{position:fixed;inset:0;background:rgba(22,2,50,.45);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+.modal.on{display:flex}
+.modal .cx{background:#fff;border-radius:18px;max-width:760px;width:100%;max-height:86vh;overflow-y:auto;padding:20px;box-shadow:0 24px 60px rgba(22,2,50,.3)}
+.modal h3{font-size:17px;margin-bottom:4px}
+.modal p.sub{font-size:12.5px;color:var(--cinza);margin-bottom:14px}
+.modelos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modelo{border:1px solid var(--borda);border-radius:12px;padding:12px;text-align:left;background:#fff;transition:.15s}
+.modelo:hover{border-color:var(--roxo);box-shadow:var(--sombra);transform:translateY(-2px)}
+.modelo .emo{font-size:22px}
+.modelo b{display:block;font-family:'Sora';font-size:13px;margin:5px 0 2px}
+.modelo span{font-size:11px;color:var(--cinza)}
+.fechar{position:sticky;top:0;float:right;font-size:18px;color:var(--cinza)}
+
+@media (max-width:900px){
+  html,body{overflow:auto}
+  .hud .dica{top:auto;bottom:58px;font-size:10.5px;padding:5px 10px;max-width:78%}
+  .hud .modos{top:8px;right:8px}
+  .hud .modos button{padding:5px 8px;font-size:10.5px}
+  .hud .status{bottom:8px;left:8px;padding:5px 9px;font-size:10.5px}
+  .hud .eixos{right:8px;bottom:8px}
+  .topbar{height:auto;flex-wrap:wrap;padding:8px 10px;gap:8px}
+  .logo small{display:none}
+  .proj{order:2;flex:1}
+  .proj input{width:100%}
+  .tabs{order:3;width:100%;overflow-x:auto;margin-left:0}
+  .tab{flex:none}
+  .app{display:flex;flex-direction:column;height:auto;min-height:calc(100vh - 96px)}
+  .viewport{height:56vh;min-height:340px;order:1}
+  .painel.esq{order:2;border-right:none;border-top:1px solid var(--borda)}
+  .painel.dir{order:3;border-left:none;border-top:1px solid var(--borda)}
+  .painel.baixo{order:4;height:auto}
+  .app.code-open .painel.baixo{display:grid}
+  .codigo-body{grid-template-columns:1fr}
+  .editor{min-height:260px}
+  .saida{min-height:180px;border-left:none;border-top:1px solid var(--borda)}
+  .tools{grid-template-columns:1fr 1fr 1fr}
+  .modelos{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="/robo3d/" style="text-decoration:none;color:inherit">
+    <span class="mark">A</span> Estúdio 3D <small>Academe</small>
+  </a>
+  <div class="proj">
+    <input id="projNome" value="Meu robô" aria-label="Nome do projeto" maxlength="40">
+    <span class="sv" id="projSalvo">salvo</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-aba="bancada">Bancada 3D</button>
+    <button class="tab" data-aba="fiacao">Fiação</button>
+    <button class="tab" data-aba="codigo">Código</button>
+  </nav>
+  <div class="grow"></div>
+  <button class="icon" id="btnModelos" title="Abrir um modelo pronto">▦</button>
+  <button class="icon" id="btnSalvar" title="Salvar projeto">⤓</button>
+  <button class="btn run" id="btnRodar">▶ Rodar</button>
+</header>
+
+<div class="app" id="app">
+  <aside class="painel esq">
+    <h4 class="sec">Ferramentas</h4>
+    <div class="tools" id="tools">
+      <button class="tool on" data-tool="mover"><span class="ic">✥</span> Mover</button>
+      <button class="tool" data-tool="girar"><span class="ic">⟳</span> Girar</button>
+      <button class="tool" data-tool="escalar"><span class="ic">⤢</span> Escalar</button>
+      <button class="tool" data-tool="clonar"><span class="ic">⧉</span> Clonar</button>
+      <button class="tool" data-tool="apagar"><span class="ic">✕</span> Apagar</button>
+      <button class="tool" id="btnEncaixar"><span class="ic">⌗</span> Grade</button>
+      <button class="tool wide" id="btnFocar"><span class="ic">◎</span> Focar tudo (F)</button>
+    </div>
+
+    <h4 class="sec">Peças <span class="tag">clique para adicionar</span></h4>
+    <div class="pecas" id="pecas"></div>
+
+    <h4 class="sec">Modelos</h4>
+    <div class="pecas" id="modelosMini"></div>
+  </aside>
+
+  <section class="viewport" id="viewport">
+    <canvas id="cena"></canvas>
+    <div class="hud">
+      <div class="dica" id="dica">Clique numa peça da lista e ela aparece na bancada</div>
+      <div class="status" id="statusSim"><span class="luz"></span> <span><b>Parado</b> · 0 peças</span></div>
+      <div class="modos" id="modos">
+        <button data-modo="perspectiva" class="on">3D</button>
+        <button data-modo="topo">Topo</button>
+        <button data-modo="frente">Frente</button>
+      </div>
+      <div class="eixos">
+        <button id="btnMenos" title="Afastar">−</button>
+        <button id="btnMais" title="Aproximar">+</button>
+      </div>
+    </div>
+    <div class="toasts" id="toasts"></div>
+  </section>
+
+  <aside class="painel dir">
+    <h4 class="sec">Peça selecionada</h4>
+    <div class="props" id="props"><div class="vazio">Nada selecionado.<br>Clique numa peça na bancada.</div></div>
+
+    <h4 class="sec">Fiação <span class="tag" id="tagWires">0 fios</span></h4>
+    <div class="lista-wires" id="listaWires"><div class="vazio">Nenhum fio ainda. Abra a aba <b>Fiação</b> e ligue pino a pino.</div></div>
+
+    <h4 class="sec">Simulação</h4>
+    <div class="sim-info">
+      <div style="display:flex;justify-content:space-between"><span>Gravidade</span><b>9,81 m/s²</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Massa do robô</span><b id="massaTotal">0,00 kg</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Peças</span><b id="numPecas">0</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Fios</span><b id="numFios">0</b></div>
+      <div style="margin-top:4px"><span>Energia</span><div class="medidor"><i id="energia"></i></div></div>
+      <div id="simNota" style="margin-top:4px">Auto-aterrar ligado: nada cai da bancada.</div>
+    </div>
+
+    <h4 class="sec">Dicas</h4>
+    <div class="vazio" style="text-align:left">
+      <b>Espaço</b> + arrastar gira a câmera · <b>scroll</b> aproxima · <b>F</b> enquadra tudo<br>
+      <b>Del</b> apaga a peça · <b>Ctrl+D</b> duplica
+    </div>
+  </aside>
+
+  <section class="painel baixo" id="painelCodigo">
+    <div class="codigo-top">
+      <div class="seg" id="segLingua">
+        <button data-lingua="blocos" class="on">Blocos</button>
+        <button data-lingua="cpp">Arduino C++</button>
+      </div>
+      <span style="font-size:11.5px;color:var(--cinza)" id="arqNome">sketch.ino</span>
+      <div class="grow"></div>
+      <button class="btn ghost" id="btnCompilar" style="padding:6px 12px;font-size:12px">✓ Compilar</button>
+      <button class="btn run" id="btnRodarCodigo" style="padding:6px 12px;font-size:12px">▶ Rodar código</button>
+    </div>
+    <div class="codigo-body">
+      <div class="editor" id="editorWrap">
+        <div class="gutter" id="gutter">1</div>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="blocos" id="blocos" style="display:none"></div>
+      </div>
+      <div class="saida">
+        <div class="saida-head">Monitor serial <span id="serialPill" style="margin-left:auto;font-size:10px;color:var(--cinza)">parado</span></div>
+        <div class="compila" id="compila">
+          <div><b id="cLinhas">0</b>linhas</div>
+          <div><b id="cFuncoes">0</b>funções</div>
+          <div><b id="cVars">0</b>variáveis</div>
+          <div><b id="cTempo">0 ms</b>compilação</div>
+        </div>
+        <div class="serial" id="serial"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="cx">
+    <button class="fechar" id="fecharModal">✕</button>
+    <h3 id="modalTitulo">Modelos prontos</h3>
+    <p class="sub" id="modalSub">Abra um robô montado, ligado e programado. Depois é só mexer.</p>
+    <div class="modelos" id="modalCorpo"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "/robo3d/vendor/three.module.js" } }
+</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

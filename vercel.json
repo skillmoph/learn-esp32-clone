@@ -19,6 +19,14 @@
     {
       "source": "/roverkit",
       "destination": "/roverkit/index.html"
+    },
+    {
+      "source": "/robo3d/studio",
+      "destination": "/robo3d/studio/index.html"
+    },
+    {
+      "source": "/robo3d",
+      "destination": "/robo3d/index.html"
     }
   ]
 }
